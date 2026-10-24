@@ -29,6 +29,8 @@ import { codeKeymap } from '../editor/code/code-keymap';
 import { crossBlockRangePlugin } from '../editor/commands/range-delete';
 import { columnLanesPlugin } from '../editor/pipeline/column-lanes';
 import { slashHintPlugin } from '../editor/pipeline/slash-hint';
+import { androidHandwritingSpace } from '../editor/pipeline/android-handwriting-space';
+import { isAndroid } from '../../lib/platform';
 import { controlCharGuard, controlCharTextInputGuard } from '../editor/pipeline/control-chars';
 import { findPlugin } from '../find/find-plugin';
 import { proofingPlugin } from '../proofing/proofing-plugin';
@@ -96,6 +98,7 @@ export function editorPlugins(
     crossBlockRangePlugin(),
     // Last of the text-input plugins so every trigger sees the character first.
     controlCharTextInputGuard(),
+    ...(isAndroid ? [androidHandwritingSpace()] : []),
     codeKeymap(),
     structureKeymap(),
     listNestingKeymap(),
