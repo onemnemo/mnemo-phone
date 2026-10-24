@@ -10,6 +10,7 @@ import {
 import { AppIcon } from "@/components/icon/AppIcon"
 import { Button } from "@/components/ui/button"
 import { Modal } from "@/components/ui/modal"
+import { isAndroid } from "@/lib/platform"
 import { useT } from "@/i18n/useT"
 import { formatDateTime } from "@/i18n/date-time"
 import { intlLocale } from "@/i18n/intl-locale"
@@ -108,17 +109,20 @@ export function StorageDataPage() {
 
   return (
     <>
-      <Section title={t("Settings", "StorageLocationTitle")}>
-        <SettingRowShell title={t("Settings", "DataFolder")} description={t("Settings", "DataFolderDescription")}>
-          <Button
-            variant="outline"
-            icon={<AppIcon name="folder-open" size={14} strokeWidth={1.7} />}
-            onClick={() => void revealData()}
-          >
-            {t("Settings", "OpenFolder")}
-          </Button>
-        </SettingRowShell>
-      </Section>
+      {/* Android has no file manager for the host to open a folder in. */}
+      {!isAndroid && (
+        <Section title={t("Settings", "StorageLocationTitle")}>
+          <SettingRowShell title={t("Settings", "DataFolder")} description={t("Settings", "DataFolderDescription")}>
+            <Button
+              variant="outline"
+              icon={<AppIcon name="folder-open" size={14} strokeWidth={1.7} />}
+              onClick={() => void revealData()}
+            >
+              {t("Settings", "OpenFolder")}
+            </Button>
+          </SettingRowShell>
+        </Section>
+      )}
 
       <Section title={t("Settings", "PortabilityTitle")}>
         <SettingRowShell title={t("Settings", "BackUpMnemo")} description={t("Settings", "BackUpMnemoDescription")}>

@@ -8,7 +8,7 @@ import { SearchField } from "@/components/ui/search-field"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Modal } from "@/components/ui/modal"
 import { useT } from "@/i18n/useT"
-import { windowPlatform } from "@/lib/platform"
+import { isAndroid, windowPlatform } from "@/lib/platform"
 import { PROOFING_STATUS_KEY, proofingClient } from "@/notes/proofing/status"
 import type { ProofingLanguage } from "@/notes/proofing/types"
 import { useLanguageNamer } from "@/notes/proofing/useLanguageNamer"
@@ -124,7 +124,7 @@ export function ProofingLanguagesDialog({
           <Button variant="quiet" onClick={() => fileInput.current?.click()}>
             {st("ProofingLanguagesAddFile")}
           </Button>
-          {windowPlatform() === "windows" && (
+          {windowPlatform() === "windows" && !isAndroid && (
             <Button
               variant="quiet"
               onClick={() => {

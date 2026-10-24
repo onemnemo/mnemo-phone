@@ -1,10 +1,17 @@
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { isRowHidden, SETTINGS_SCHEMA, visibleCategories } from "./schema"
 import type { SettingsRow } from "./types"
+
+const platform = vi.hoisted(() => ({ android: false }))
+vi.mock("@/lib/platform", () => ({
+  get isAndroid() {
+    return platform.android
+  },
+}))
 
 const REGISTRY = fileURLToPath(
   new URL("../../../Mnemo.Host/Settings/SettingsKeyRegistry.cs", import.meta.url),
@@ -145,5 +152,35 @@ describe("isRowHidden", () => {
     expect(keys.filter((k) => k.startsWith("AI.") || k.startsWith("Chat."))).toEqual([])
     const openTo = everyRow().find((r) => "key" in r && r.key === "App.OpenTo")
     expect(JSON.stringify(openTo)).not.toContain("soma")
+  })
+})
+
+describe("what Android cannot do", () => {
+  afterEach(() => {
+    platform.android = false
+  })
+  const context = { developerGateUnlocked: true, developerMode: false }
+  const logFolder = SETTINGS_SCHEMA.flatMap((c) => c.groups)
+    .flatMap((g) => g.rows)
+    .find((row) => "id" in row && row.id === "log-folder") as SettingsRow
+  const reviewPresets = SETTINGS_SCHEMA.flatMap((c) => c.groups)
+    .flatMap((g) => g.rows)
+    .find((row) => row.kind === "action" && row.action === "open-review-presets") as SettingsRow
+
+  it("hides the updates and the folder buttons on Android", () => {
+    platform.android = true
+    expect(visibleCategories(context).map((c) => c.id)).not.toContain("Updates")
+    expect(isRowHidden(logFolder, context)).toBe(true)
+  })
+
+  it("keeps the action rows that open no folder on Android", () => {
+    platform.android = true
+    expect(reviewPresets).toBeDefined()
+    expect(isRowHidden(reviewPresets, context)).toBe(false)
+  })
+
+  it("keeps both on desktop", () => {
+    expect(visibleCategories(context).map((c) => c.id)).toContain("Updates")
+    expect(isRowHidden(logFolder, context)).toBe(false)
   })
 })

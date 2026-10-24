@@ -5,6 +5,7 @@ import { runShutdown } from "@/app/shutdown"
 import { onAppEvent } from "@/events/subscribers"
 import { EventType } from "@/events/types"
 import { useI18nStore } from "@/i18n/store"
+import { isAndroid } from "@/lib/platform"
 import { createTranslate } from "@/i18n/translate"
 import { toast } from "@/stores/toast"
 
@@ -158,5 +159,6 @@ export function runLaunchUpdateCheck(): void {
     .catch(() => {
     })
     .then(() => useUpdateStore.getState().refresh())
-    .then(() => useUpdateStore.getState().check(true))
+    // The Android app is updated by its store, so it never looks for one itself.
+    .then(() => (isAndroid ? undefined : useUpdateStore.getState().check(true)))
 }

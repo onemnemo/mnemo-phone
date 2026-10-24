@@ -17,8 +17,13 @@ import { ProofingLanguagesDialog } from "./ProofingLanguagesDialog"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const platform = vi.hoisted(() => ({ current: "windows" }))
-vi.mock("@/lib/platform", () => ({ windowPlatform: () => platform.current }))
+const platform = vi.hoisted(() => ({ current: "windows", android: false }))
+vi.mock("@/lib/platform", () => ({
+  windowPlatform: () => platform.current,
+  get isAndroid() {
+    return platform.android
+  },
+}))
 
 function language(id: string, name: string, region: string, over: Partial<ProofingLanguage> = {}): ProofingLanguage {
   return {
@@ -62,6 +67,7 @@ let setValue: Mock<(key: string, value: unknown) => Promise<void>>
 
 beforeEach(() => {
   platform.current = "windows"
+  platform.android = false
   useI18nStore.setState({ bundle: BUNDLE, ready: true, language: "en" })
   setValue = vi.fn<(key: string, value: unknown) => Promise<void>>(() => Promise.resolve())
   useSettingsStore.setState({ setValue })
@@ -299,6 +305,12 @@ describe("the footer", () => {
     render()
     expect(dialog().textContent).not.toContain("Windows language settings")
     expect(dialog().textContent).toContain("Add dictionary file")
+  })
+
+  it("leaves it out on Android", () => {
+    platform.android = true
+    render()
+    expect(dialog().textContent).not.toContain("Windows language settings")
   })
 
   it("asks the host to open the system settings", async () => {

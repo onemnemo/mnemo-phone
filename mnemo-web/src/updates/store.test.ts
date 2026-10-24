@@ -23,6 +23,14 @@ vi.mock("@/app/shutdown", () => shutdown)
 const router = vi.hoisted(() => ({ navigateTo: vi.fn() }))
 vi.mock("@/app/router", () => router)
 
+const platform = vi.hoisted(() => ({ android: false }))
+vi.mock("@/lib/platform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform")>()),
+  get isAndroid() {
+    return platform.android
+  },
+}))
+
 const { dismissInstalledToast, runLaunchUpdateCheck, useUpdateStore, watchUpdateEvents } = await import("./store")
 
 function startUpdateWatch(): () => void {
@@ -349,6 +357,19 @@ describe("startUpdateWatch", () => {
     const stop = startUpdateWatch()
     await vi.waitFor(() => expect(order).toEqual(["launch", "state"]))
     stop()
+  })
+
+  it("never looks for an update on Android", async () => {
+    platform.android = true
+    try {
+      const stop = startUpdateWatch()
+      await vi.waitFor(() => expect(api.fetchUpdateStatus).toHaveBeenCalled())
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(api.requestUpdateCheck).not.toHaveBeenCalled()
+      stop()
+    } finally {
+      platform.android = false
+    }
   })
 
   it("still runs the check when the launch report fails", async () => {
