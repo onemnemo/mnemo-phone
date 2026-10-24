@@ -34,11 +34,13 @@ public sealed class EmbeddedHost : IAsyncDisposable
     /// <param name="spaRoot">Folder holding the built web app, with its index.html.</param>
     /// <param name="contentRoot">Folder holding <c>Dictionaries</c> and <c>TypstRuntime</c>, when they are not beside the app.</param>
     /// <param name="typstBinaryPath">The Typst binary, when it is not under the runtime folder.</param>
-    public static async Task<EmbeddedHost> StartAsync(string spaRoot, string? contentRoot = null, string? typstBinaryPath = null)
+    /// <param name="opensIncomingFiles">Whether the shell stages files other apps ask it to open.</param>
+    public static async Task<EmbeddedHost> StartAsync(string spaRoot, string? contentRoot = null, string? typstBinaryPath = null,
+        bool opensIncomingFiles = false)
     {
         var secret = LocalApiSecurity.MintBearerToken();
         var options = new HostOptions(DevMode: false, DevServerUrl: "", DevApiPort: 0, SpaRootOverride: spaRoot, DevTools: false,
-            ContentRoot: contentRoot, TypstBinaryPath: typstBinaryPath, DocumentSecret: secret);
+            ContentRoot: contentRoot, TypstBinaryPath: typstBinaryPath, DocumentSecret: secret, OpensIncomingFiles: opensIncomingFiles);
         var logger = new LoggerService();
         var instanceLock = HostInstanceLock.Acquire();
         try

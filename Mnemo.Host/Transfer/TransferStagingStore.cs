@@ -42,6 +42,65 @@ public static class TransferStagingStore
         return System.IO.Directory.EnumerateFiles(directory).FirstOrDefault();
     }
 
+    /// <summary>Files a shell was asked to open by another app, kept apart from dialog uploads.</summary>
+    public static string IncomingDirectory => Path.Combine(Directory, "incoming");
+
+    /// <summary>Stages a file another app handed over, the way <see cref="CreateUpload"/> stages an upload.</summary>
+    public static (string StagingId, string Path) CreateIncoming(string? originalFileName)
+    {
+        var stagingId = Guid.NewGuid().ToString("N");
+        var directory = Path.Combine(IncomingDirectory, stagingId);
+        System.IO.Directory.CreateDirectory(directory);
+        return (stagingId, Path.Combine(directory, SafeFileName(originalFileName)));
+    }
+
+    /// <summary>The incoming file's path, or null when the id is malformed, gone, or not an incoming one.</summary>
+    public static string? ResolveIncoming(string? stagingId)
+    {
+        if (!IsValidStagingId(stagingId))
+            return null;
+
+        var directory = Path.Combine(IncomingDirectory, stagingId!);
+        return System.IO.Directory.Exists(directory) ? System.IO.Directory.EnumerateFiles(directory).FirstOrDefault() : null;
+    }
+
+    public static void DeleteIncoming(string? stagingId)
+    {
+        if (!IsValidStagingId(stagingId))
+            return;
+
+        TryDelete(() => System.IO.Directory.Delete(Path.Combine(IncomingDirectory, stagingId!), recursive: true));
+    }
+
+    /// <summary>
+    /// Turns an incoming file into an upload under the same id, named <paramref name="fileName"/>,
+    /// without copying it. Returns the upload's path, or null when the file is gone.
+    /// </summary>
+    public static string? AdoptIncoming(string? stagingId, string fileName)
+    {
+        if (ResolveIncoming(stagingId) is not { } source)
+            return null;
+
+        var directory = Path.Combine(Directory, stagingId!);
+        try
+        {
+            System.IO.Directory.Move(Path.GetDirectoryName(source)!, directory);
+            var moved = Path.Combine(directory, Path.GetFileName(source));
+            var target = Path.Combine(directory, SafeFileName(fileName));
+            if (!string.Equals(moved, target, StringComparison.Ordinal))
+                File.Move(moved, target);
+            // The sweep ages an upload from now, as it would a fresh one.
+            System.IO.Directory.SetLastWriteTimeUtc(directory, DateTime.UtcNow);
+            return target;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            DeleteIncoming(stagingId);
+            DeleteUpload(stagingId);
+            return null;
+        }
+    }
+
     /// <summary>Discards a staged upload. Safe to call for an id that is already gone.</summary>
     public static void DeleteUpload(string? stagingId)
     {
@@ -72,8 +131,18 @@ public static class TransferStagingStore
             return;
 
         var cutoff = DateTime.UtcNow - StaleAfter;
-        foreach (var entry in System.IO.Directory.EnumerateFileSystemEntries(Directory))
+        SweepStale(Directory, cutoff);
+        // The incoming folder itself stays, and its files age like any other staged file.
+        if (System.IO.Directory.Exists(IncomingDirectory))
+            SweepStale(IncomingDirectory, cutoff);
+    }
+
+    private static void SweepStale(string root, DateTime cutoff)
+    {
+        foreach (var entry in System.IO.Directory.EnumerateFileSystemEntries(root))
         {
+            if (string.Equals(entry, IncomingDirectory, StringComparison.Ordinal))
+                continue;
             // Last write time is used since some Linux filesystems report no creation time.
             TryDelete(() =>
             {

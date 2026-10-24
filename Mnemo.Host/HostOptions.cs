@@ -5,6 +5,7 @@ namespace Mnemo.Host;
 /// MNEMO_DEVTOOLS=1 opens the web inspector on a packaged build.
 /// ContentRoot replaces the app directory as the place the dictionaries and the Typst runtime are read from, and TypstBinaryPath names the Typst binary. A shell whose files are not beside the assemblies, such as Android, sets both.
 /// DocumentSecret withholds the page from any request without it in a cookie. See <see cref="Web.SpaHosting.DocumentCookieName"/>.
+/// OpensIncomingFiles maps the routes for files a shell was asked to open by another app.
 /// </summary>
 public sealed record HostOptions(
     bool DevMode,
@@ -14,7 +15,8 @@ public sealed record HostOptions(
     bool DevTools,
     string? ContentRoot = null,
     string? TypstBinaryPath = null,
-    string? DocumentSecret = null)
+    string? DocumentSecret = null,
+    bool OpensIncomingFiles = false)
 {
     public const int DefaultDevApiPort = 47210;
 
