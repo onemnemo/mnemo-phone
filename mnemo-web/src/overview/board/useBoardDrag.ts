@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef } from "react"
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react"
 
 import { restoreTextSelection, suppressTextSelection } from "@/lib/dnd/drag-select"
+import { holdPress, LONG_PRESS_SLOP } from "@/lib/dnd/touch-hold"
+import { isAndroid } from "@/lib/platform"
 import { placementsInOrder, readingOrder, computePlacements } from "../layout/compute"
 import { cellWidthFor, GAP, ROW_HEIGHT, spanHeight, spanWidth } from "../layout/metrics"
 import { useOverviewStore } from "../store"
@@ -93,9 +95,17 @@ export function useBoardDrag(boardRef: RefObject<HTMLElement | null>, metrics: B
 
   const onTilePointerDown = useCallback(
     (event: ReactPointerEvent, instanceId: string) => {
-      if (event.button !== 0 || teardown.current !== null) return
-      // Touch is left to the browser because a finger crosses the threshold inside scroll slop.
-      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return
+      if (event.button !== 0) return
+      // A press whose release never arrived gives way, unless another pointer holds a live drag.
+      if (teardown.current !== null) {
+        if (!isAndroid || (dragging.current && pressed.current?.pointerId !== event.pointerId)) return
+        const wasDragging = dragging.current
+        finish()
+        if (wasDragging) useOverviewStore.getState().cancelDrag()
+      }
+      // Desktop leaves touch to the browser because a finger crosses the threshold inside scroll slop.
+      const touch = isAndroid && event.pointerType === "touch"
+      if (!touch && event.pointerType !== "mouse" && event.pointerType !== "pen") return
 
       const board = boardRef.current
       if (board === null) return
@@ -116,10 +126,17 @@ export function useBoardDrag(boardRef: RefObject<HTMLElement | null>, metrics: B
       }
       pointer.current = { x: event.clientX, y: event.clientY }
 
+      const hold = holdPress(event.pointerType, touch)
+
       const onMove = (moveEvent: PointerEvent) => {
         const from = pressed.current
         if (from === null || moveEvent.pointerId !== from.pointerId) return
         pointer.current = { x: moveEvent.clientX, y: moveEvent.clientY }
+
+        if (!hold.held()) {
+          if (Math.hypot(moveEvent.clientX - from.x, moveEvent.clientY - from.y) > LONG_PRESS_SLOP) finish()
+          return
+        }
 
         if (!dragging.current) {
           const movedX = Math.abs(moveEvent.clientX - from.x)
@@ -171,7 +188,7 @@ export function useBoardDrag(boardRef: RefObject<HTMLElement | null>, metrics: B
       }
 
       const onContextMenu = (menuEvent: Event) => {
-        if (dragging.current) menuEvent.preventDefault()
+        if (dragging.current || (touch && pressed.current !== null)) menuEvent.preventDefault()
       }
 
       window.addEventListener("pointermove", onMove)
@@ -182,6 +199,7 @@ export function useBoardDrag(boardRef: RefObject<HTMLElement | null>, metrics: B
       window.addEventListener("scroll", onScroll, true)
 
       teardown.current = () => {
+        hold.release()
         window.removeEventListener("pointermove", onMove)
         window.removeEventListener("pointerup", onUp)
         window.removeEventListener("pointercancel", onCancel)

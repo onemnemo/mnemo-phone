@@ -9,6 +9,17 @@ import { useOverviewStore } from "../store"
 import type { ManifestLookup, WidgetManifest } from "../widgets/manifest"
 import { useBoardDrag, type BoardDrag } from "./useBoardDrag"
 
+const platform = vi.hoisted(() => ({ android: false }))
+vi.mock("../../lib/platform", () => ({
+  get isAndroid() {
+    return platform.android
+  },
+}))
+
+afterEach(() => {
+  platform.android = false
+})
+
 const BOARD_LEFT = 100
 const BOARD_TOP = 50
 const BOARD_WIDTH = 1040
@@ -57,18 +68,18 @@ function Harness() {
   return <div ref={ref} />
 }
 
-function press(instanceId: string, clientX: number, clientY: number) {
-  const event = { button: 0, pointerType: "mouse", pointerId: 1, clientX, clientY, currentTarget: tile } as never
+function press(instanceId: string, clientX: number, clientY: number, pointerType = "mouse", pointerId = 1) {
+  const event = { button: 0, pointerType, pointerId, clientX, clientY, currentTarget: tile } as never
   act(() => {
     drag?.onTilePointerDown(event, instanceId)
   })
 }
 
-function pointer(type: string, clientX: number, clientY: number) {
+function pointer(type: string, clientX: number, clientY: number, pointerId = 1) {
   const event = new Event(type) as Event & { clientX: number; clientY: number; pointerId: number }
   event.clientX = clientX
   event.clientY = clientY
-  event.pointerId = 1
+  event.pointerId = pointerId
   act(() => {
     window.dispatchEvent(event)
   })
@@ -343,5 +354,95 @@ describe("useBoardDrag", () => {
 
     expect(boardOrder()).toEqual(["b", "a", "c"])
     expect(useOverviewStore.getState().dragOrder).toBeNull()
+  })
+
+  it("lets a new press through after a press whose release never arrived", () => {
+    platform.android = true
+    press("a", BOARD_LEFT, BOARD_TOP, "pen", 3)
+    press("b", BOARD_LEFT, BOARD_TOP, "pen", 4)
+    pointer("pointermove", BOARD_LEFT + 10, BOARD_TOP + 10, 4)
+
+    expect(useOverviewStore.getState().dragged).toBe("b")
+  })
+
+  it("drops a stale drag back to its origin when the same pen presses again", () => {
+    platform.android = true
+    press("a", BOARD_LEFT, BOARD_TOP, "pen", 3)
+    pointer("pointermove", BOARD_LEFT + 600, BOARD_TOP + 60, 3)
+    expect(useOverviewStore.getState().dragged).toBe("a")
+
+    press("b", BOARD_LEFT, BOARD_TOP, "pen", 3)
+
+    expect(useOverviewStore.getState().dragged).toBeNull()
+    expect(cellOf("a")).toEqual({ column: 0, row: 0 })
+  })
+
+  it("keeps a live drag from another pointer", () => {
+    press("a", BOARD_LEFT, BOARD_TOP, "mouse", 1)
+    move(600, 60)
+    press("b", BOARD_LEFT, BOARD_TOP, "pen", 3)
+    move(790, 60)
+
+    expect(useOverviewStore.getState().dragged).toBe("a")
+    expect(heldOrder()).toEqual(["b", "a", "c"])
+  })
+
+  it("keeps a live drag from another pointer on Android", () => {
+    platform.android = true
+    press("a", BOARD_LEFT, BOARD_TOP, "mouse", 1)
+    move(600, 60)
+    press("b", BOARD_LEFT, BOARD_TOP, "pen", 3)
+    move(790, 60)
+
+    expect(useOverviewStore.getState().dragged).toBe("a")
+    expect(heldOrder()).toEqual(["b", "a", "c"])
+  })
+})
+
+describe("useBoardDrag on a touch screen", () => {
+  beforeEach(() => {
+    platform.android = true
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("lifts a tile after a long press", () => {
+    press("a", BOARD_LEFT, BOARD_TOP, "touch")
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
+    move(60, 60)
+
+    expect(useOverviewStore.getState().dragged).toBe("a")
+    pointer("pointercancel", BOARD_LEFT, BOARD_TOP)
+    expect(useOverviewStore.getState().dragged).toBeNull()
+  })
+
+  it("leaves a swipe to scroll the page", () => {
+    press("a", BOARD_LEFT, BOARD_TOP, "touch")
+    move(0, 30)
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
+    move(60, 60)
+
+    expect(useOverviewStore.getState().dragged).toBeNull()
+  })
+})
+
+describe("useBoardDrag on desktop", () => {
+  it("leaves a finger to the browser and keeps the first press", () => {
+    press("a", BOARD_LEFT, BOARD_TOP, "touch")
+    move(60, 60)
+    expect(useOverviewStore.getState().dragged).toBeNull()
+
+    press("a", BOARD_LEFT, BOARD_TOP, "pen", 3)
+    press("b", BOARD_LEFT, BOARD_TOP, "pen", 4)
+    pointer("pointermove", BOARD_LEFT + 10, BOARD_TOP + 10, 4)
+    expect(useOverviewStore.getState().dragged).toBeNull()
+    pointer("pointermove", BOARD_LEFT + 10, BOARD_TOP + 10, 3)
+    expect(useOverviewStore.getState().dragged).toBe("a")
   })
 })

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type { RefObject } from "react"
 
 import { restoreTextSelection, suppressTextSelection } from "./drag-select"
+import { holdPress, LONG_PRESS_SLOP } from "./touch-hold"
+import { isAndroid } from "../platform"
 
 // Nothing domain-specific belongs in this file.
 
@@ -236,9 +238,16 @@ export function usePointerDrag<THandle, TTarget, TPlan>(
 
   const press = useCallback(
     (event: DragPress, source: THandle) => {
-      if (event.button !== 0 || teardown.current) return
-      // Touch is left to the browser because a touch drag would lose the gesture to scrolling.
-      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return
+      if (event.button !== 0) return
+      // A press whose release never arrived (a pen stroke the system took over) would otherwise
+      // block every later press. Only a live drag held by another pointer keeps the new press out.
+      if (teardown.current) {
+        if (!isAndroid || (active.current && pressed.current?.pointerId !== event.pointerId)) return
+        finish()
+      }
+      // Desktop leaves touch to the browser because a touch drag would lose the gesture to scrolling.
+      const touch = isAndroid && event.pointerType === "touch"
+      if (!touch && event.pointerType !== "mouse" && event.pointerType !== "pen") return
       const ignore = latest.current.ignorePressWithin
       if (ignore && event.target instanceof Element && event.target.closest(ignore)) return
 
@@ -248,6 +257,10 @@ export function usePointerDrag<THandle, TTarget, TPlan>(
       dragged.current = null
       pressed.current = { pointerId: event.pointerId, handle: source, at: { x: event.clientX, y: event.clientY } }
       pointer.current = { x: event.clientX, y: event.clientY }
+
+      // A finger on a grip that opts out of scrolling (`data-drag-handle`) needs no long press.
+      const onHandle = event.target instanceof Element && event.target.closest("[data-drag-handle]") !== null
+      const hold = holdPress(event.pointerType, touch && !onHandle)
 
       const resolve = (): TTarget | null => {
         const dragging = active.current?.handle
@@ -273,6 +286,13 @@ export function usePointerDrag<THandle, TTarget, TPlan>(
       const onMove = (moveEvent: PointerEvent) => {
         if (moveEvent.pointerId !== event.pointerId) return
         pointer.current = { x: moveEvent.clientX, y: moveEvent.clientY }
+
+        if (!hold.held()) {
+          const from = pressed.current
+          if (!from) return
+          if (Math.hypot(moveEvent.clientX - from.at.x, moveEvent.clientY - from.at.y) > LONG_PRESS_SLOP) finish()
+          return
+        }
 
         if (!active.current) {
           const from = pressed.current
@@ -333,7 +353,7 @@ export function usePointerDrag<THandle, TTarget, TPlan>(
 
       // Blocks the context menu during a drag because it would cover the ghost.
       const onContextMenu = (menuEvent: Event) => {
-        if (active.current) menuEvent.preventDefault()
+        if (active.current || (touch && pressed.current)) menuEvent.preventDefault()
       }
 
       window.addEventListener("pointermove", onMove)
@@ -344,6 +364,7 @@ export function usePointerDrag<THandle, TTarget, TPlan>(
       window.addEventListener("scroll", onScroll, true)
 
       teardown.current = () => {
+        hold.release()
         window.removeEventListener("pointermove", onMove)
         window.removeEventListener("pointerup", onUp)
         window.removeEventListener("pointercancel", onCancel)

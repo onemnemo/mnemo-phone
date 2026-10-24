@@ -60,4 +60,24 @@ describe("TooltipHost", () => {
     expect(document.body.querySelector('[role="presentation"]')?.textContent).toContain("Grades update due dates")
     act(() => root.unmount())
   })
+
+  it("holds hints off while a pen is down on desktop", () => {
+    vi.useFakeTimers()
+    const container = document.createElement("div")
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    act(() => root.render(<TooltipHost />))
+    const anchor = document.createElement("button")
+    anchor.dataset.tooltip = "Minimap: On"
+    document.body.appendChild(anchor)
+
+    act(() => {
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "pen" }))
+      anchor.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "pen" }))
+      vi.advanceTimersByTime(500)
+    })
+
+    expect(document.body.querySelector('[role="presentation"]')?.textContent ?? "").not.toContain("Minimap")
+    act(() => root.unmount())
+  })
 })

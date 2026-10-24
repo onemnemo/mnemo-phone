@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { formatChordParts } from "@/keybinds/chord"
+import { isAndroid } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 
 import { placeTooltip, type Placement, type TooltipSide } from "./placement"
@@ -146,8 +147,10 @@ export function TooltipHost() {
       release()
     }
 
-    function onDown(): void {
-      pressed = true
+    function onDown(event: PointerEvent): void {
+      // Only a mouse press holds hints off. A pen or finger can be taken by the system with no
+      // release ever arriving, which would leave hints suppressed.
+      pressed = !isAndroid || (event.pointerType !== "pen" && event.pointerType !== "touch")
       hide()
     }
 

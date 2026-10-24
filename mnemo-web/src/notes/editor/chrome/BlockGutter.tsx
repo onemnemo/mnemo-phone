@@ -7,6 +7,7 @@ import type { EditorState, Transaction } from 'prosemirror-state';
 
 import { AppIcon } from '@/components/icon/AppIcon';
 import type { DragPress } from '@/lib/dnd/usePointerDrag';
+import { isAndroid } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import { Menu, MenuContent, MenuTrigger } from '@/components/ui/menu';
 import { useT } from '@/i18n/useT';
@@ -559,7 +560,8 @@ export function BlockGutter({
         aria-label={t('NotesEditor', 'BlockActionsFormat', { 0: handle.label })}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
-        className={cn(CHROME_BUTTON, 'cursor-grab active:cursor-grabbing')}
+        className={cn(CHROME_BUTTON, 'cursor-grab active:cursor-grabbing', isAndroid && 'touch-none')}
+        data-drag-handle={isAndroid ? '' : undefined}
         onPointerDown={(event) => {
           // The record can predate an edit. The block is re-found before the drag starts.
           const fresh = liveBlock(view, registry, handleBlock);

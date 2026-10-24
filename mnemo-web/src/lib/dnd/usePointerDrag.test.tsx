@@ -6,6 +6,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePointerDrag, type PointerDrag, type PointerDragOptions } from './usePointerDrag';
 import { DRAGGING_CLASS } from './drag-select';
 
+const platform = vi.hoisted(() => ({ android: false }));
+vi.mock('../platform', () => ({
+  get isAndroid() {
+    return platform.android;
+  },
+}));
+
+afterEach(() => {
+  platform.android = false;
+});
+
 interface Handle {
   id: string;
 }
@@ -40,9 +51,9 @@ function unmount() {
   api = null;
 }
 
-function pressEvent(x: number, y: number, button = 0): Parameters<PointerDrag<Handle, Target>['press']>[0] {
+function pressEvent(x: number, y: number, button = 0, pointerType = 'mouse'): Parameters<PointerDrag<Handle, Target>['press']>[0] {
   const target = document.createElement('button');
-  return { button, pointerType: 'mouse', pointerId: 1, clientX: x, clientY: y, target } as never;
+  return { button, pointerType, pointerId: 1, clientX: x, clientY: y, target } as never;
 }
 
 function windowEvent(type: string, x: number, y: number) {
@@ -134,6 +145,16 @@ describe('usePointerDrag state machine', () => {
     expect(onDrop).not.toHaveBeenCalled();
     expect(api!.handle).toBeNull();
     expect(document.body.classList.contains(DRAGGING_CLASS)).toBe(false);
+  });
+
+  it('lets a new press replace one whose release never arrived', () => {
+    platform.android = true;
+    const onDrop = vi.fn();
+    render(baseOptions({ onDrop }));
+    act(() => api!.press(pressEvent(0, 0), { id: 'a' }));
+    act(() => api!.press(pressEvent(10, 10), { id: 'b' }));
+    fire(windowEvent('pointermove', 60, 60));
+    expect(api!.handle).toEqual({ id: 'b' });
   });
 
   it('pointercancel tears the drag down without committing', () => {
@@ -236,5 +257,96 @@ describe('usePointerDrag state machine', () => {
     });
     fire(windowEvent('pointermove', 140, 140));
     expect(api!.handle).toBeNull();
+  });
+});
+
+describe('usePointerDrag on a touch screen', () => {
+  beforeEach(() => {
+    platform.android = true;
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('drags after a long press and follows the finger', () => {
+    const onDrop = vi.fn();
+    render(baseOptions({ onDrop }));
+    act(() => {
+      api!.press(pressEvent(100, 100, 0, 'touch'), { id: 'a' });
+    });
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    fire(windowEvent('pointermove', 140, 140));
+    expect(api!.handle).toEqual({ id: 'a' });
+    const move = new Event('touchmove', { cancelable: true });
+    window.dispatchEvent(move);
+    expect(move.defaultPrevented).toBe(true);
+    fire(windowEvent('pointerup', 140, 140));
+    expect(onDrop).toHaveBeenCalledExactlyOnceWith({ moved: 'plan' });
+    const after = new Event('touchmove', { cancelable: true });
+    window.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  });
+
+  it('leaves a swipe before the hold to the browser', () => {
+    const onDrop = vi.fn();
+    render(baseOptions({ onDrop }));
+    act(() => {
+      api!.press(pressEvent(100, 100, 0, 'touch'), { id: 'a' });
+    });
+    fire(windowEvent('pointermove', 100, 130));
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    fire(windowEvent('pointermove', 100, 200));
+    expect(api!.handle).toBeNull();
+    fire(windowEvent('pointerup', 100, 200));
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it('pointercancel ends a held drag without a drop', () => {
+    const onDrop = vi.fn();
+    render(baseOptions({ onDrop }));
+    act(() => {
+      api!.press(pressEvent(100, 100, 0, 'touch'), { id: 'a' });
+    });
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    fire(windowEvent('pointermove', 140, 140));
+    fire(windowEvent('pointercancel', 140, 140));
+    expect(api!.handle).toBeNull();
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it('drags a pen at once and holds off scrolling', () => {
+    render(baseOptions());
+    act(() => {
+      api!.press(pressEvent(100, 100, 0, 'pen'), { id: 'a' });
+    });
+    const move = new Event('touchmove', { cancelable: true });
+    window.dispatchEvent(move);
+    expect(move.defaultPrevented).toBe(true);
+    fire(windowEvent('pointermove', 120, 120));
+    expect(api!.handle).toEqual({ id: 'a' });
+  });
+});
+
+describe('usePointerDrag on desktop', () => {
+  it('leaves a finger to the browser, lets a pen scroll and keeps the first press', () => {
+    render(baseOptions());
+    act(() => api!.press(pressEvent(100, 100, 0, 'touch'), { id: 'a' }));
+    fire(windowEvent('pointermove', 160, 160));
+    expect(api!.handle).toBeNull();
+
+    act(() => api!.press(pressEvent(100, 100, 0, 'pen'), { id: 'a' }));
+    const move = new Event('touchmove', { cancelable: true });
+    window.dispatchEvent(move);
+    expect(move.defaultPrevented).toBe(false);
+    act(() => api!.press(pressEvent(10, 10), { id: 'b' }));
+    fire(windowEvent('pointermove', 160, 160));
+    expect(api!.handle).toEqual({ id: 'a' });
   });
 });
