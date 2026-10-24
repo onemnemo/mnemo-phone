@@ -1,5 +1,5 @@
 import { AppIcon } from "@/components/icon/AppIcon"
-import { windowPlatform } from "@/lib/platform"
+import { isAndroid, windowPlatform } from "@/lib/platform"
 import { FOCUS_INSET } from "@/components/ui/interaction"
 import { cn } from "@/lib/utils"
 
@@ -8,7 +8,7 @@ import { useWindowActions } from "./useWindowActions"
 export function WindowControls() {
   const platform = windowPlatform()
   const actions = useWindowActions()
-  if (platform === "mac") return null
+  if (platform === "mac" || isAndroid) return null
   const round = platform === "linux"
 
   return (

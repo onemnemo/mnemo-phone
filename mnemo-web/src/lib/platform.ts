@@ -16,3 +16,6 @@ export function windowPlatform(): WindowPlatform {
   if (/Linux|X11|CrOS/.test(hint) && !/Android/.test(hint)) return "linux"
   return "windows"
 }
+
+/** True inside the Android app, where the system owns the window and its controls. */
+export const isAndroid: boolean = typeof window !== "undefined" && (window as { __MNEMO_PLATFORM__?: string }).__MNEMO_PLATFORM__ === "android"
