@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
 
+import { isAndroid } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 
 import "./mindmap-image.css"
@@ -176,6 +177,8 @@ export function MindmapCanvas({
       onFitClamped: () => live.current.onFitClamped?.(),
       canPrimaryPan: () => isEmpty(live.current.selection),
       primaryPans: () => readOnly || live.current.tool === "pan",
+      touchPans: () =>
+        readOnly || live.current.tool === "pan" || (live.current.tool === "select" && live.current.selectMode !== "lasso"),
       readOnly,
     })
     runtime.current = created
@@ -303,6 +306,9 @@ export function MindmapCanvas({
       ref={pane}
       className={cn(
         "relative size-full select-none overflow-hidden bg-canvas outline-none",
+        // Android hands a stylus to a focused field for handwriting only where the page does not claim
+        // the touch itself, and the pane's touch-action reaches every field inside it.
+        isAndroid && (editingId || editingEdgeId ? "touch-manipulation" : "touch-none"),
         cursorFor(readOnly ? "pan" : tool),
         className,
       )}

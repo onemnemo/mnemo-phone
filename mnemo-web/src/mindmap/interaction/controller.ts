@@ -2,6 +2,7 @@ import { planDrag, positionAt, type DragPlan } from "../canvas/drag-plan"
 import { bandForZoom } from "../canvas/lod"
 import { panModifier } from "../canvas/pan-gesture"
 import { isEditableTarget } from "@/keybinds/chord"
+import { isAndroid } from "@/lib/platform"
 import type { SceneIndex } from "../canvas/scene-index"
 import type { ShapeType } from "../model/document"
 import type { Point, Scene, SceneElement } from "../model/scene"
@@ -48,6 +49,23 @@ import {
 type MarqueeIntent = "replace" | "add" | "subtract"
 
 const DRAG_THRESHOLD = 4
+
+/** A finger and a pen wobble more than a mouse does, and a long press must survive that wobble. */
+const WOBBLE_THRESHOLD: Readonly<Record<string, number>> = { touch: 12, pen: 8 }
+
+/** Swallows the mouse press a touch or pen tap sends once lifted, which would blur the field it opened. */
+function holdCompatMouse(): void {
+  const swallow = (event: Event): void => {
+    event.preventDefault()
+    stop()
+  }
+  const timer = window.setTimeout(() => stop(), 700)
+  const stop = (): void => {
+    window.clearTimeout(timer)
+    window.removeEventListener("mousedown", swallow, true)
+  }
+  window.addEventListener("mousedown", swallow, true)
+}
 
 export interface MovedElement {
   readonly id: string
@@ -263,6 +281,17 @@ export function installInteraction(
       return
     }
 
+    // One finger on empty canvas is the runtime's pan, so a marquee needs a mouse or a pen.
+    if (
+      isAndroid &&
+      event.pointerType === "touch" &&
+      (tool === "pan" || (tool === "select" && handlers.selectMode() !== "lasso")) &&
+      !elementId &&
+      !edgeAt(startCanvas)
+    ) {
+      return
+    }
+
     const handle = handleAt(event.target)
     const grabbed = handle && elementId ? index.boxOf(elementId) : undefined
     if (handle && elementId && grabbed) {
@@ -330,6 +359,10 @@ export function installInteraction(
     }
 
     if ((tool === "node" || tool === "text" || tool === "shape" || tool === "image") && !elementId) {
+      if (isAndroid && (event.pointerType === "touch" || event.pointerType === "pen")) {
+        event.preventDefault()
+        holdCompatMouse()
+      }
       handlers.plant(tool, startCanvas)
       return
     }
@@ -471,7 +504,7 @@ export function installInteraction(
       const far =
         Math.abs(event.clientX - gesture.startClient.x) +
           Math.abs(event.clientY - gesture.startClient.y) >
-        DRAG_THRESHOLD
+        ((isAndroid ? WOBBLE_THRESHOLD[event.pointerType] : undefined) ?? DRAG_THRESHOLD)
       if (!far) {
         return
       }
@@ -665,6 +698,13 @@ export function installInteraction(
     resetGesture()
   }
 
+  // A long press is asking for a menu, not a drag, so the press it came from stops being one.
+  const onContextMenu = (): void => {
+    if (gesture.kind === "press") {
+      resetGesture()
+    }
+  }
+
   const onDoubleClick = (event: MouseEvent): void => {
     if (isEditableTarget(event.target) || handlers.tool() === "pan") {
       return
@@ -768,6 +808,7 @@ export function installInteraction(
   pane.addEventListener("pointerup", onPointerUp)
   pane.addEventListener("pointercancel", onPointerCancel)
   pane.addEventListener("dblclick", onDoubleClick)
+  if (isAndroid) pane.addEventListener("contextmenu", onContextMenu)
   pane.addEventListener("keydown", onKeyDown)
 
   return {
@@ -779,6 +820,7 @@ export function installInteraction(
       pane.removeEventListener("pointerup", onPointerUp)
       pane.removeEventListener("pointercancel", onPointerCancel)
       pane.removeEventListener("dblclick", onDoubleClick)
+      pane.removeEventListener("contextmenu", onContextMenu)
       pane.removeEventListener("keydown", onKeyDown)
       if (gesture.kind === "marquee") {
         gesture.box.remove()

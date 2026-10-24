@@ -1,6 +1,17 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+const platform = vi.hoisted(() => ({ android: false }))
+vi.mock("../../lib/platform", () => ({
+  get isAndroid() {
+    return platform.android
+  },
+}))
+
+afterEach(() => {
+  platform.android = false
+})
 
 // Pinned since isMac is set on load and would follow the host machine.
 vi.mock("@/keybinds/chord", async (original) => ({
@@ -375,6 +386,119 @@ describe("panning the map", () => {
     pane.dispatchEvent(pointer("pointermove", { pointerId: 1, clientX: 30, clientY: 30 }))
 
     expect(runtime.viewport()).toEqual({ x: 0, y: 0, zoom: 1 })
+    dispose()
+  })
+})
+
+describe("touch", () => {
+  beforeEach(() => {
+    platform.android = true
+  })
+  const stubCapture = (pane: HTMLElement) => {
+    pane.setPointerCapture = () => {}
+    pane.releasePointerCapture = () => {}
+  }
+  const touch = (type: string, pointerId: number, clientX: number, clientY: number) =>
+    pointer(type, { pointerId, clientX, clientY, pointerType: "touch" })
+
+  it("pans with one finger on empty canvas", () => {
+    const { runtime, pane, dispose } = mount(EMPTY_SCENE)
+    stubCapture(pane)
+
+    pane.dispatchEvent(touch("pointerdown", 7, 100, 100))
+    pane.dispatchEvent(touch("pointermove", 7, 130, 120))
+    pane.dispatchEvent(touch("pointerup", 7, 130, 120))
+
+    expect(runtime.viewport()).toEqual({ x: -30, y: -20, zoom: 1 })
+    dispose()
+  })
+
+  it("does not pan when the caller gives the canvas to another tool", () => {
+    const { runtime, pane, dispose } = mount(EMPTY_SCENE, { touchPans: () => false })
+    stubCapture(pane)
+
+    pane.dispatchEvent(touch("pointerdown", 7, 100, 100))
+    pane.dispatchEvent(touch("pointermove", 7, 130, 120))
+    pane.dispatchEvent(touch("pointerup", 7, 130, 120))
+
+    expect(runtime.viewport()).toEqual({ x: 0, y: 0, zoom: 1 })
+    dispose()
+  })
+
+  it("zooms about the midpoint when two fingers spread", () => {
+    const { runtime, pane, dispose } = mount(EMPTY_SCENE)
+    stubCapture(pane)
+
+    pane.dispatchEvent(touch("pointerdown", 1, 300, 300))
+    pane.dispatchEvent(touch("pointerdown", 2, 400, 300))
+    pane.dispatchEvent(touch("pointermove", 1, 250, 300))
+    pane.dispatchEvent(touch("pointermove", 2, 450, 300))
+
+    const { x, y, zoom } = runtime.viewport()
+    expect(zoom).toBeCloseTo(2, 5)
+    // The canvas point under the midpoint (350, 300) has not moved.
+    expect(x + 350 / zoom).toBeCloseTo(350, 5)
+    expect(y + 300 / zoom).toBeCloseTo(300, 5)
+    dispose()
+  })
+
+  it("does not pan with the finger left down after a pinch ends", () => {
+    const { runtime, pane, dispose } = mount(EMPTY_SCENE)
+    stubCapture(pane)
+
+    pane.dispatchEvent(touch("pointerdown", 1, 300, 300))
+    pane.dispatchEvent(touch("pointerdown", 2, 400, 300))
+    pane.dispatchEvent(touch("pointerup", 2, 400, 300))
+    const before = runtime.viewport()
+    pane.dispatchEvent(touch("pointermove", 1, 350, 350))
+
+    expect(runtime.viewport()).toEqual(before)
+    dispose()
+  })
+
+  it("forgets a finger whose lift lands outside the pane", () => {
+    const { runtime, pane, dispose } = mount(EMPTY_SCENE)
+    stubCapture(pane)
+    const press = document.createElement("span")
+    pane.append(press)
+
+    press.dispatchEvent(touch("pointerdown", 1, 300, 300))
+    press.remove()
+    document.body.dispatchEvent(touch("pointerup", 1, 300, 300))
+    pane.dispatchEvent(touch("pointerdown", 2, 100, 100))
+    pane.dispatchEvent(touch("pointermove", 2, 130, 120))
+
+    expect(runtime.viewport()).toEqual({ x: -30, y: -20, zoom: 1 })
+    dispose()
+  })
+
+  it("treats a primary touch as the only finger down when an old lift never arrived", () => {
+    const { runtime, pane, dispose } = mount(EMPTY_SCENE)
+    stubCapture(pane)
+
+    pane.dispatchEvent(touch("pointerdown", 1, 300, 300))
+    pane.dispatchEvent(pointer("pointerdown", { pointerId: 2, clientX: 100, clientY: 100, pointerType: "touch", isPrimary: true }))
+    pane.dispatchEvent(touch("pointermove", 2, 130, 120))
+
+    expect(runtime.viewport()).toEqual({ x: -30, y: -20, zoom: 1 })
+    dispose()
+  })
+})
+
+describe("touch on desktop", () => {
+  it("leaves two fingers to the browser", () => {
+    const { runtime, pane, dispose } = mount(EMPTY_SCENE)
+    pane.setPointerCapture = () => {}
+    pane.releasePointerCapture = () => {}
+    const touch = (type: string, pointerId: number, clientX: number) =>
+      pointer(type, { pointerId, clientX, clientY: 300, pointerType: "touch", isPrimary: pointerId === 1 })
+
+    pane.dispatchEvent(touch("pointerdown", 1, 300))
+    pane.dispatchEvent(touch("pointerdown", 2, 400))
+    pane.dispatchEvent(touch("pointermove", 1, 250))
+    pane.dispatchEvent(touch("pointermove", 2, 450))
+
+    expect(runtime.viewport().zoom).toBe(1)
     dispose()
   })
 })

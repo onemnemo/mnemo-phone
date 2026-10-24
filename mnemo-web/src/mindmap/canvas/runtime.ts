@@ -1,6 +1,7 @@
 import { isEditableTarget } from "@/keybinds/chord"
+import { isAndroid } from "@/lib/platform"
 
-import { panBy, svgCameraTransform, worldTransform, zoomAt } from "./camera"
+import { panBy, svgCameraTransform, WHEEL_ZOOM_SENSITIVITY, worldTransform, zoomAt } from "./camera"
 import { onNode, panModifier } from "./pan-gesture"
 import { EDGE_HIT_PIXELS, hitEdge } from "../interaction/hit-test"
 import { createCssColorResolver } from "./css-color"
@@ -38,6 +39,8 @@ export interface CanvasRuntimeOptions {
   readonly onFitClamped?: () => void
   readonly canPrimaryPan?: () => boolean
   readonly primaryPans?: () => boolean
+  /** Whether a single finger on empty canvas pans. Defaults to yes. */
+  readonly touchPans?: () => boolean
   readonly readOnly?: boolean
 }
 
@@ -235,6 +238,79 @@ export function createCanvasRuntime(options: CanvasRuntimeOptions): CanvasRuntim
     applyCamera()
   }
 
+  // Touch pointers currently down. Two of them are a pinch, which owns the camera until both lift.
+  const touches = new Map<number, { x: number; y: number }>()
+  let pinch: { distance: number; mid: { x: number; y: number } } | null = null
+
+  const pinchState = (): { distance: number; mid: { x: number; y: number } } => {
+    const [a, b] = [...touches.values()]
+    return {
+      distance: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
+      mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    }
+  }
+
+  const onTouchDownCapture = (event: PointerEvent): void => {
+    if (event.pointerType !== "touch") {
+      return
+    }
+    // A primary touch means no other finger is down, whatever the map still holds.
+    if (event.isPrimary) {
+      touches.clear()
+      pinch = null
+    }
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (touches.size < 2) {
+      return
+    }
+    // The second finger turns whatever the first one started into a pinch: the pan or the
+    // controller's gesture is dropped, and the press itself never reaches the controller.
+    event.stopImmediatePropagation()
+    if (panning) {
+      panning = false
+      try {
+        elements.pane.releasePointerCapture(panPointer)
+      } catch {
+        // The pointer may already be gone.
+      }
+      panPointer = -1
+    }
+    for (const id of touches.keys()) {
+      if (id !== event.pointerId && typeof PointerEvent === "function") {
+        elements.pane.dispatchEvent(new PointerEvent("pointercancel", { pointerId: id, bubbles: true }))
+      }
+    }
+    pinch = pinchState()
+  }
+
+  const onTouchMove = (event: PointerEvent): void => {
+    if (event.pointerType !== "touch" || !touches.has(event.pointerId)) {
+      return
+    }
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (!pinch || touches.size !== 2) {
+      return
+    }
+    const next = pinchState()
+    const rect = elements.pane.getBoundingClientRect()
+    viewport = panBy(viewport, next.mid.x - pinch.mid.x, next.mid.y - pinch.mid.y)
+    viewport = zoomAt(
+      viewport,
+      -Math.log(next.distance / pinch.distance) / WHEEL_ZOOM_SENSITIVITY,
+      next.mid.x - rect.left,
+      next.mid.y - rect.top,
+    )
+    pinch = next
+    applyCamera()
+  }
+
+  const onTouchEnd = (event: PointerEvent): void => {
+    if (event.pointerType !== "touch" || !touches.delete(event.pointerId)) {
+      return
+    }
+    pinch = null
+  }
+
   const beginPan = (event: PointerEvent): void => {
     panning = true
     panPointer = event.pointerId
@@ -262,6 +338,18 @@ export function createCanvasRuntime(options: CanvasRuntimeOptions): CanvasRuntim
 
   const onPointerDown = (event: PointerEvent): void => {
     if (isEditableTarget(event.target) || (event.target as HTMLElement | null)?.closest?.("[data-mm-editor]")) {
+      return
+    }
+    // One finger on empty canvas moves the map, the way the hand tool does. A finger on a node or an
+    // edge keeps its own meaning, and only the select tool gives the canvas up to a pan.
+    if (
+      event.pointerType === "touch" &&
+      touches.size === 1 &&
+      (options.touchPans?.() ?? true) &&
+      !onNode(event.target) &&
+      !overEdge(event)
+    ) {
+      beginPan(event)
       return
     }
     if (event.button === 1 || (event.button === 0 && (event.altKey || spaceHeld || options.primaryPans?.()))) {
@@ -336,10 +424,17 @@ export function createCanvasRuntime(options: CanvasRuntimeOptions): CanvasRuntim
 
   elements.pane.addEventListener("wheel", onWheel, { passive: false })
   elements.pane.addEventListener("mousedown", onMouseDown)
+  if (isAndroid) elements.pane.addEventListener("pointerdown", onTouchDownCapture, true)
   elements.pane.addEventListener("pointerdown", onPointerDown)
+  if (isAndroid) elements.pane.addEventListener("pointermove", onTouchMove)
   elements.pane.addEventListener("pointermove", onPointerMove)
   elements.pane.addEventListener("pointerup", endPan)
   elements.pane.addEventListener("pointercancel", endPan)
+  // On the window, so a lift on a target that left the DOM mid gesture still counts.
+  if (isAndroid) {
+    window.addEventListener("pointerup", onTouchEnd, true)
+    window.addEventListener("pointercancel", onTouchEnd, true)
+  }
   const heardKeys = options.readOnly !== true
   if (heardKeys) {
     elements.pane.addEventListener("keydown", onKeyDown)
@@ -445,10 +540,14 @@ export function createCanvasRuntime(options: CanvasRuntimeOptions): CanvasRuntim
       themeWatcher.disconnect()
       elements.pane.removeEventListener("wheel", onWheel)
       elements.pane.removeEventListener("mousedown", onMouseDown)
+      elements.pane.removeEventListener("pointerdown", onTouchDownCapture, true)
       elements.pane.removeEventListener("pointerdown", onPointerDown)
+      elements.pane.removeEventListener("pointermove", onTouchMove)
       elements.pane.removeEventListener("pointermove", onPointerMove)
       elements.pane.removeEventListener("pointerup", endPan)
       elements.pane.removeEventListener("pointercancel", endPan)
+      window.removeEventListener("pointerup", onTouchEnd, true)
+      window.removeEventListener("pointercancel", onTouchEnd, true)
       if (heardKeys) {
         elements.pane.removeEventListener("keydown", onKeyDown)
         window.removeEventListener("keyup", onKeyUp)

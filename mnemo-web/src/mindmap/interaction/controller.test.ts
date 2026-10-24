@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { ElementBox } from "../canvas/edge-paths"
 import type { SceneIndex } from "../canvas/scene-index"
@@ -12,6 +12,17 @@ import { installInteraction, type MovedElement, type NodeChrome } from "./contro
 import type { ResizeBox, ResizeDir } from "./resize"
 import { EMPTY_SELECTION, type Selection } from "./selection"
 import type { MindmapTool, SelectMode } from "./tool"
+
+const platform = vi.hoisted(() => ({ android: false }))
+vi.mock("../../lib/platform", () => ({
+  get isAndroid() {
+    return platform.android
+  },
+}))
+
+afterEach(() => {
+  platform.android = false
+})
 
 function element(id: string, x: number, y: number): SceneElement {
   return {
@@ -208,10 +219,20 @@ function harness(scene: Scene = SCENE, options: { zoom?: number } = {}) {
     },
   )
 
-  const send = (type: string, at: Point, target: EventTarget = pane, init: MouseEventInit = {}): void => {
-    const event = new MouseEvent(type, { bubbles: true, clientX: at.x, clientY: at.y, ...init })
+  const send = (
+    type: string,
+    at: Point,
+    target: EventTarget = pane,
+    init: MouseEventInit & { pointerType?: string } = {},
+  ): MouseEvent => {
+    const { pointerType, ...rest } = init
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, ...rest })
     Object.defineProperty(event, "pointerId", { value: 1 })
+    if (pointerType) {
+      Object.defineProperty(event, "pointerType", { value: pointerType })
+    }
     target.dispatchEvent(event)
+    return event
   }
 
   // jsdom has no hit testing. This stands in for it.
@@ -263,8 +284,9 @@ function harness(scene: Scene = SCENE, options: { zoom?: number } = {}) {
     hover: (id: string | null) => {
       under = id ? (hosts.get(id) ?? null) : null
     },
-    press: (id: string | null, at: Point, init?: MouseEventInit) =>
+    press: (id: string | null, at: Point, init?: MouseEventInit & { pointerType?: string }) =>
       send("pointerdown", at, id ? hosts.get(id)! : pane, init),
+    contextMenu: (at: Point) => send("contextmenu", at),
     pressGrip: (id: string, dir: ResizeDir | "rotate" | "start" | "end" | "bend", at: Point, init?: MouseEventInit) => {
       const grip = grips.get(id)!
       grip.dataset.mmHandle = dir
@@ -280,8 +302,8 @@ function harness(scene: Scene = SCENE, options: { zoom?: number } = {}) {
       chrome.dataset.mmChrome = part
       send("pointerdown", at, chrome.firstElementChild!)
     },
-    move: (at: Point, init?: MouseEventInit) => send("pointermove", at, pane, init),
-    release: (at: Point, init?: MouseEventInit) => send("pointerup", at, pane, init),
+    move: (at: Point, init?: MouseEventInit & { pointerType?: string }) => send("pointermove", at, pane, init),
+    release: (at: Point, init?: MouseEventInit & { pointerType?: string }) => send("pointerup", at, pane, init),
     cancel: (at: Point) => send("pointercancel", at),
     doubleClick: (at: Point, target: EventTarget = pane) => send("dblclick", at, target),
   }
@@ -372,6 +394,37 @@ describe("installInteraction", () => {
       { id: "a", x: 300, y: 30 },
       { id: "a1", x: 500, y: 30 },
     ])
+    h.uninstall()
+  })
+
+  it("lets a finger or a pen wobble a few pixels without turning the press into a drag", () => {
+    platform.android = true
+    for (const pointerType of ["touch", "pen"]) {
+      const h = harness()
+      h.press("a", { x: 210, y: -50 }, { pointerType })
+      h.move({ x: 214, y: -47 }, { pointerType })
+      h.release({ x: 214, y: -47 }, { pointerType })
+      expect(h.commits).toHaveLength(0)
+      h.uninstall()
+    }
+    const mouse = harness()
+    mouse.press("a", { x: 210, y: -50 })
+    mouse.move({ x: 214, y: -47 })
+    mouse.release({ x: 214, y: -47 })
+    expect(mouse.commits).toHaveLength(1)
+    mouse.uninstall()
+  })
+
+  it("drops a press that turned into a long-press menu, so a later move cannot drag it", () => {
+    platform.android = true
+    const h = harness()
+    h.press("a", { x: 210, y: -50 }, { pointerType: "touch" })
+    h.contextMenu({ x: 210, y: -50 })
+    h.move({ x: 310, y: 40 }, { pointerType: "touch" })
+    h.release({ x: 310, y: 40 }, { pointerType: "touch" })
+
+    expect(h.positions.get("a")).toEqual({ x: 200, y: -60 })
+    expect(h.commits).toHaveLength(0)
     h.uninstall()
   })
 
@@ -605,6 +658,49 @@ describe("installInteraction", () => {
 
     expect(h.planted).toEqual([{ tool: "node", at: { x: 640, y: 300 } }])
     h.uninstall()
+  })
+
+  it("keeps a touch plant from sending the mouse press that would take the focus off the new field", () => {
+    platform.android = true
+    const h = harness()
+    h.arm("node")
+    const down = h.press(null, { x: 640, y: 300 }, { pointerType: "touch" })
+    h.release({ x: 640, y: 300 })
+    const mouse = new MouseEvent("mousedown", { bubbles: true, cancelable: true })
+    document.body.dispatchEvent(mouse)
+
+    expect(down.defaultPrevented).toBe(true)
+    expect(mouse.defaultPrevented).toBe(true)
+    expect(h.planted).toHaveLength(1)
+    h.uninstall()
+  })
+
+  it("leaves a mouse plant's press alone", () => {
+    const h = harness()
+    h.arm("node")
+    const down = h.press(null, { x: 640, y: 300 }, { pointerType: "mouse" })
+    expect(down.defaultPrevented).toBe(false)
+    h.uninstall()
+  })
+
+  it("treats a touch plant, a touch wobble and a long press on desktop as a mouse", () => {
+    const h = harness()
+    h.arm("node")
+    const down = h.press(null, { x: 640, y: 300 }, { pointerType: "touch" })
+    h.release({ x: 640, y: 300 })
+    const mouse = new MouseEvent("mousedown", { bubbles: true, cancelable: true })
+    document.body.dispatchEvent(mouse)
+    expect(down.defaultPrevented).toBe(false)
+    expect(mouse.defaultPrevented).toBe(false)
+    h.uninstall()
+
+    const wobble = harness()
+    wobble.press("a", { x: 210, y: -50 }, { pointerType: "touch" })
+    wobble.contextMenu({ x: 210, y: -50 })
+    wobble.move({ x: 214, y: -47 }, { pointerType: "touch" })
+    wobble.release({ x: 214, y: -47 }, { pointerType: "touch" })
+    expect(wobble.commits).toHaveLength(1)
+    wobble.uninstall()
   })
 
   it("plants an empty image with the image tool, the same way", () => {
