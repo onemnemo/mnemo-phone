@@ -66,6 +66,15 @@ public sealed class SpaHostingTests
     }
 
     [Fact]
+    public void The_platform_reaches_the_page()
+    {
+        var document = Load(BuiltIndexHtml);
+
+        // The tests only run on a desktop; the Android value comes from the same OS check.
+        Assert.Contains("window.__MNEMO_PLATFORM__ = \"desktop\"", document.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_policy_shuts_the_doors_nothing_in_the_app_uses()
     {
         var policy = Load(BuiltIndexHtml).ContentSecurityPolicy;

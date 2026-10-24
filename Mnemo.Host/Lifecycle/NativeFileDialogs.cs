@@ -9,14 +9,31 @@ namespace Mnemo.Host.Lifecycle;
 public sealed class NativeFileDialogs
 {
     private PhotinoWindow? _window;
+    private IExternalFileDialogs? _external;
 
-    public bool IsAvailable => _window is not null;
+    public bool IsAvailable => _window is not null || _external is not null;
 
     public void Attach(PhotinoWindow window) => _window = window;
 
+    public void UseExternal(IExternalFileDialogs dialogs) => _external = dialogs;
+
     // Null means the dialog was dismissed or there is no window. The path comes back as typed so
     // TryResolvePath adds any missing extension.
-    public Task<string?> PickSaveFileAsync(string title, string? startDirectory, string fileName)
+    public async Task<string?> PickSaveFileAsync(string title, string? startDirectory, string fileName)
+    {
+        if (_external is { } external)
+        {
+            var save = await external.PickSaveAsync(fileName).ConfigureAwait(false);
+            if (save is null)
+                return null;
+            ExportSinks.Register(save);
+            return save.StagingPath;
+        }
+
+        return await PickSaveOnWindowAsync(title, startDirectory, fileName).ConfigureAwait(false);
+    }
+
+    private Task<string?> PickSaveOnWindowAsync(string title, string? startDirectory, string fileName)
     {
         // The filter is named after the extension so no string needs translating.
         var suffix = Path.GetExtension(fileName).TrimStart('.');
@@ -35,6 +52,9 @@ public sealed class NativeFileDialogs
         {
             throw new ArgumentException("Open-file extensions must be bare suffixes.", nameof(extensions));
         }
+
+        if (_external is { } external)
+            return external.PickOpenAsync(extensions);
 
         return OnWindowThreadAsync(window =>
         {

@@ -19,7 +19,10 @@ internal static class ExportDestination
             return null;
 
         if (grants.TryConsume(grant, out target))
+        {
+            ExportSinks.MarkClaimed(target!.FullPath);
             return null;
+        }
 
         return Results.BadRequest(
             new ErrorDto("unknown_grant", "That destination was not chosen, or the choice has lapsed."));
@@ -30,7 +33,7 @@ internal static class ExportDestination
         if (target is not null)
         {
             Directory.CreateDirectory(target.Directory);
-            return target.FullPath + ".part";
+            return target.FullPath + PendingSuffix;
         }
 
         // Swept here too so a user who only exports still reclaims files a failed export left.
@@ -42,6 +45,12 @@ internal static class ExportDestination
     public static async Task<IResult> CommitAsync(ExportTarget target, string pending, ISettingsService settings)
     {
         File.Move(pending, target.FullPath, overwrite: true);
+        if (ExportSinks.Take(target.FullPath) is { } save)
+        {
+            await save.CompleteAsync(target.FullPath).ConfigureAwait(false);
+            return Results.Ok(new ExportSavedDto(save.DisplayName ?? Path.GetFileName(target.FullPath)));
+        }
+
         await ExportFolders.RememberAsync(settings, target.Directory).ConfigureAwait(false);
         return Results.Ok(new ExportSavedDto(target.FullPath));
     }
@@ -59,7 +68,14 @@ internal static class ExportDestination
     // A failure here is ignored so the original error still shows.
     public static void Discard(string path)
     {
-        if (!string.IsNullOrEmpty(path))
-            TransferStagingStore.TryDeleteFile(path);
+        if (string.IsNullOrEmpty(path))
+            return;
+
+        TransferStagingStore.TryDeleteFile(path);
+        // A discarded sibling means the export behind a shell's chooser will not complete.
+        if (path.EndsWith(PendingSuffix, StringComparison.Ordinal))
+            ExportSinks.Abandon(path[..^PendingSuffix.Length]);
     }
+
+    private const string PendingSuffix = ".part";
 }

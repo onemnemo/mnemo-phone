@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -37,12 +38,13 @@ public static class SpaHosting
         var templated = html.Insert(
             insertAt,
             $"<script nonce=\"{nonce}\">window.__MNEMO_TOKEN__ = \"{bearerToken}\"; " +
-            $"window.__MNEMO_ENGINE__ = \"{engine}\";</script>");
+            $"window.__MNEMO_ENGINE__ = \"{engine}\"; " +
+            $"window.__MNEMO_PLATFORM__ = \"{(OperatingSystem.IsAndroid() ? "android" : "desktop")}\";</script>");
 
         return new SpaDocument(templated, BuildPolicy(nonce));
     }
 
-    internal static string ResolveEngine() => OperatingSystem.IsWindows() ? "chromium" : "webkit";
+    internal static string ResolveEngine() => OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? "chromium" : "webkit";
 
     /// <summary>Per launch rather than per response because the page is templated once at startup.</summary>
     private static string CreateNonce() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
@@ -62,15 +64,23 @@ public static class SpaHosting
         "form-action 'none'",
         "frame-ancestors 'none'");
 
-    public static void MapSpa(WebApplication app, string spaRoot, SpaDocument document, ImageCookie imageCookie)
+    /// <summary>The cookie a shell sets in its web view to be handed the page, when it was given a document secret.</summary>
+    public const string DocumentCookieName = "mnemo_doc";
+
+    /// <param name="documentSecret">
+    /// When set, the page is only served to a request carrying it in <see cref="DocumentCookieName"/>.
+    /// Android sets it: the page holds the bearer token and other apps on the device can reach the port.
+    /// </param>
+    public static void MapSpa(WebApplication app, string spaRoot, SpaDocument document, ImageCookie imageCookie, string? documentSecret = null)
     {
+        var expectedSecret = documentSecret is null ? null : Encoding.UTF8.GetBytes(documentSecret);
         // Intercepts index.html requests so the untemplated file is never served.
         app.Use(async (ctx, next) =>
         {
             if (HttpMethods.IsGet(ctx.Request.Method)
                 && (ctx.Request.Path == "/" || ctx.Request.Path == "/index.html"))
             {
-                await WriteIndexAsync(ctx, document, imageCookie).ConfigureAwait(false);
+                await WriteIndexAsync(ctx, document, imageCookie, expectedSecret).ConfigureAwait(false);
                 return;
             }
 
@@ -96,7 +106,7 @@ public static class SpaHosting
                 return;
             }
 
-            await WriteIndexAsync(ctx, document, imageCookie).ConfigureAwait(false);
+            await WriteIndexAsync(ctx, document, imageCookie, expectedSecret).ConfigureAwait(false);
         });
     }
 
@@ -110,8 +120,18 @@ public static class SpaHosting
         return null;
     }
 
-    private static Task WriteIndexAsync(HttpContext ctx, SpaDocument document, ImageCookie imageCookie)
+    private static Task WriteIndexAsync(HttpContext ctx, SpaDocument document, ImageCookie imageCookie, byte[]? expectedSecret)
     {
+        if (expectedSecret is not null)
+        {
+            var presented = ctx.Request.Cookies[DocumentCookieName];
+            if (presented is null || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(presented), expectedSecret))
+            {
+                ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            }
+        }
+
         ctx.Response.ContentType = "text/html; charset=utf-8";
         // The token changes every launch. A cached page would hold a dead one.
         ctx.Response.Headers.CacheControl = "no-store";

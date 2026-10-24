@@ -67,6 +67,23 @@ public sealed class TypstBinaryProviderTests : IDisposable
         Assert.Contains("Could not unpack", error.Message);
     }
 
+    [Fact]
+    public void BinaryPath_UsesTheOverrideAndNamesItWhenMissing()
+    {
+        var runtime = Directory.CreateDirectory(Path.Combine(_root, "runtime", "typst-packages")).Parent!.FullName;
+        var binary = Path.Combine(_root, "lib", "libtypst.so");
+        var provider = new TypstBinaryProvider(runtime, Path.Combine(_root, "cache"), binaryPath: binary);
+
+        Assert.Equal(binary, provider.BinaryPath);
+        var error = Assert.Throws<TypstToolchainUnavailableException>(provider.ResolveBinaryPath);
+        Assert.Contains(binary, error.Message);
+        Assert.DoesNotContain(TypstBinaryProvider.HostRid, error.Message);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(binary)!);
+        File.WriteAllText(binary, "");
+        Assert.Equal(binary, provider.ResolveBinaryPath());
+    }
+
     private static void WriteZip(string path)
     {
         using var archive = ZipFile.Open(path, ZipArchiveMode.Create);

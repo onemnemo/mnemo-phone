@@ -271,9 +271,9 @@ public static class Program
         }
     }
 
-    private sealed record ServerHandle(WebApplication App, string ApiBaseUrl, string WindowUrl, string SpellcheckLanguage);
+    internal sealed record ServerHandle(WebApplication App, string ApiBaseUrl, string WindowUrl, string SpellcheckLanguage);
 
-    private static async Task<ServerHandle> StartServerAsync(
+    internal static async Task<ServerHandle> StartServerAsync(
         HostOptions options,
         ILoggerService startupLogger,
         HostInstanceLock instanceLock)
@@ -297,6 +297,8 @@ public static class Program
 
         var modules = HostComposition.DiscoverModules(out var discoveryFailures);
         HostComposition.AddMnemoBackend(builder.Services, modules, startupLogger, instanceLock, devRun: options.DevMode);
+        if (options.ContentRoot is { } contentRoot)
+            HostComposition.UseContentRoot(builder.Services, contentRoot, options.TypstBinaryPath);
 
         var app = builder.Build();
         var logger = app.Services.GetRequiredService<ILoggerService>();
@@ -380,7 +382,7 @@ public static class Program
         {
             var spaRoot = ResolveSpaRoot(options);
             var templatedIndex = SpaHosting.LoadTemplatedIndex(spaRoot, bearerToken);
-            SpaHosting.MapSpa(app, spaRoot, templatedIndex, imageCookie);
+            SpaHosting.MapSpa(app, spaRoot, templatedIndex, imageCookie, options.DocumentSecret);
             logger.Info(CrashLog.Category, $"Serving SPA from {spaRoot}");
         }
 

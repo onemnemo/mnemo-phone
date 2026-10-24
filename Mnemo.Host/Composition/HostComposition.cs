@@ -1,6 +1,7 @@
 using Mnemo.Core.Models.Notes;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Mnemo.Core.History;
 using Mnemo.Core.Services;
 using Mnemo.Core.Services.Search;
@@ -10,8 +11,10 @@ using Mnemo.Host.HeadlessShell;
 using Mnemo.Host.I18n;
 using Mnemo.Host.Lifecycle;
 using Mnemo.Host.Trash;
+using Mnemo.Infrastructure.Common;
 using Mnemo.Infrastructure.History;
 using Mnemo.Infrastructure.Modules.Core;
+using Mnemo.Infrastructure.Modules.Proofing;
 using Mnemo.Infrastructure.Services;
 using Mnemo.Infrastructure.Services.Flashcards;
 using Mnemo.Infrastructure.Services.Flashcards.Generation;
@@ -90,6 +93,17 @@ public static class HostComposition
 
         failures = errors;
         return modules;
+    }
+
+    /// <summary>Reads the proofing dictionaries and the Typst runtime from <paramref name="contentRoot"/> instead of the app directory. Call after <see cref="AddMnemoBackend"/>.</summary>
+    public static void UseContentRoot(IServiceCollection services, string contentRoot, string? typstBinaryPath)
+    {
+        services.Replace(ServiceDescriptor.Singleton(sp => new ProofingDictionaryCatalog(
+            Path.Combine(contentRoot, "Dictionaries", ProofingDictionaryCatalog.FolderName),
+            MnemoAppPaths.GetLocalUserDataRoot(),
+            sp.GetRequiredService<ILoggerService>())));
+        services.Replace(ServiceDescriptor.Singleton(
+            new TypstBinaryProvider(Path.Combine(contentRoot, "TypstRuntime"), binaryPath: typstBinaryPath)));
     }
 
     /// <summary>UI side module hooks are not replayed here.</summary>
@@ -251,6 +265,7 @@ public static class HostComposition
         // The native file and folder choosers are registered whether or not a window attaches,
         // so the endpoint can answer "not here" instead of failing to resolve.
         services.AddSingleton<NativeFileDialogs>();
+        services.AddSingleton<ShellLauncher>();
         services.AddSingleton<AppRestartCoordinator>();
         services.AddSingleton<Branding.BrandIconService>();
         services.AddSingleton<ProfileRestoreGrants>();

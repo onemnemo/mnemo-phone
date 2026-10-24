@@ -127,7 +127,7 @@ public static class LifecycleEndpoints
         });
 
         // The scheme allowlist is the security boundary since the shell would open file paths.
-        endpoints.MapPost("/api/app/open-external", (OpenExternalRequest body, ILoggerService logger) =>
+        endpoints.MapPost("/api/app/open-external", (OpenExternalRequest body, ShellLauncher launcher, ILoggerService logger) =>
         {
             if (!Uri.TryCreate(body.Url, UriKind.Absolute, out var uri))
                 return Results.BadRequest(new { error = "invalid_url" });
@@ -135,18 +135,21 @@ public static class LifecycleEndpoints
             if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
                 return Results.BadRequest(new { error = "unsupported_scheme" });
 
+            bool opened;
             try
             {
-                Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+                opened = launcher.OpenUrl(uri);
             }
             catch (Exception ex)
             {
-                // The caller is told so a button does not silently do nothing.
                 logger.Log(LogLevel.Warning, "Lifecycle", $"Could not open the {uri.Scheme} link in the system browser.", ex);
-                return Results.Problem("Could not open the link.", statusCode: StatusCodes.Status502BadGateway);
+                opened = false;
             }
 
-            return Results.NoContent();
+            // The caller is told so a button does not silently do nothing.
+            return opened
+                ? Results.NoContent()
+                : Results.Problem("Could not open the link.", statusCode: StatusCodes.Status502BadGateway);
         });
 
         // Registered on Windows only so other platforms answer 404.
@@ -169,8 +172,15 @@ public static class LifecycleEndpoints
         }
 
         // The host supplies the path so this route never judges a caller string.
-        endpoints.MapPost("/api/app/open-folder", (OpenFolderRequest body) =>
+        endpoints.MapPost("/api/app/open-folder", (OpenFolderRequest body, ShellLauncher launcher) =>
         {
+            if (!launcher.CanOpenFolders)
+            {
+                return Results.Json(
+                    new ErrorDto("unsupported", "This device cannot show folders."),
+                    statusCode: StatusCodes.Status501NotImplemented);
+            }
+
             switch (ResolveFolder(body.Target, out var path))
             {
                 case OpenFolderOutcome.UnknownTarget:
@@ -184,7 +194,7 @@ public static class LifecycleEndpoints
 
             try
             {
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                launcher.OpenFolder(path);
             }
             catch (Exception)
             {

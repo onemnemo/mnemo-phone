@@ -12,14 +12,17 @@ public sealed class TypstBinaryProvider
 {
     private readonly string _runtimeRoot;
     private readonly string _cacheRoot;
+    private readonly string? _binaryPath;
     private readonly object _unpackLock = new();
     private string? _unpacked;
     private string? _unpackError;
 
-    public TypstBinaryProvider(string? runtimeRoot = null, string? cacheRoot = null)
+    /// <param name="binaryPath">The binary itself, for a platform that cannot run it from the runtime root. Android only executes files from the native library folder.</param>
+    public TypstBinaryProvider(string? runtimeRoot = null, string? cacheRoot = null, string? binaryPath = null)
     {
         _runtimeRoot = runtimeRoot ?? Path.Combine(AppContext.BaseDirectory, "TypstRuntime");
         _cacheRoot = cacheRoot ?? DefaultCacheRoot();
+        _binaryPath = binaryPath;
     }
 
     /// <summary>The macOS build ships a zip because codesign rejects the dotted version folder in a bundle.</summary>
@@ -131,7 +134,7 @@ public sealed class TypstBinaryProvider
     private static string BinaryFileName =>
         RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "typst.exe" : "typst";
 
-    public string BinaryPath => Path.Combine(_runtimeRoot, "binaries", HostRid, BinaryFileName);
+    public string BinaryPath => _binaryPath ?? Path.Combine(_runtimeRoot, "binaries", HostRid, BinaryFileName);
 
     public bool IsPackageAvailable => Directory.Exists(PackagePath);
 
@@ -145,6 +148,10 @@ public sealed class TypstBinaryProvider
             throw new TypstToolchainUnavailableException(_unpackError ??
                 $"The vendored mitex package is missing at '{PackagePath}'. It is committed under " +
                 "Mnemo.Host/TypstRuntime/typst-packages and should ship with the app.");
+
+        if (!IsBinaryAvailable && _binaryPath is not null)
+            throw new TypstToolchainUnavailableException(
+                $"The Typst binary is missing at '{_binaryPath}', the path this app was built to ship it at.");
 
         if (!IsBinaryAvailable)
             throw new TypstToolchainUnavailableException(
