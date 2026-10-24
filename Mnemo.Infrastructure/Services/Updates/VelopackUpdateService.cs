@@ -37,10 +37,19 @@ public sealed class VelopackUpdateService : IUpdateService, IDisposable
     private readonly SemaphoreSlim _seedGate = new(1, 1);
     private bool _channelSeeded;
 
+    // Android installs and updates through the store, so Velopack has nothing to manage there.
+    private readonly bool _platformUpdates;
+
     public VelopackUpdateService(ILoggerService logger, ISettingsService settings)
+        : this(logger, settings, platformUpdates: !OperatingSystem.IsAndroid())
+    {
+    }
+
+    internal VelopackUpdateService(ILoggerService logger, ISettingsService settings, bool platformUpdates)
     {
         _logger = logger;
         _settings = settings;
+        _platformUpdates = platformUpdates;
         _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("MnemoDesktop/1.0 (update-check)");
     }
@@ -67,7 +76,7 @@ public sealed class VelopackUpdateService : IUpdateService, IDisposable
         await _seedGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (_channelSeeded)
+            if (_channelSeeded || !_platformUpdates)
                 return;
 
             // Set before the work so a seed that throws is not retried on every channel read.
@@ -167,6 +176,9 @@ public sealed class VelopackUpdateService : IUpdateService, IDisposable
     {
         get
         {
+            if (!_platformUpdates)
+                return false;
+
             try
             {
                 return CanUseVelopackOnlineUpdate(GetLocalUpdateManager());
@@ -183,6 +195,9 @@ public sealed class VelopackUpdateService : IUpdateService, IDisposable
     {
         get
         {
+            if (!_platformUpdates)
+                return ReadInformationalVersionFromEntryAssembly();
+
             try
             {
                 var um = GetLocalUpdateManager();
@@ -200,6 +215,8 @@ public sealed class VelopackUpdateService : IUpdateService, IDisposable
     public async Task<Result<AppUpdateInfo?>> CheckForUpdatesAsync(CancellationToken cancellationToken = default)
     {
         _pendingVelopackUpdate = null;
+        if (!_platformUpdates)
+            return Result<AppUpdateInfo?>.Success(null);
 
         try
         {

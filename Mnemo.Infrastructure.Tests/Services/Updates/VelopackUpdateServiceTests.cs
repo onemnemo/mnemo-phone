@@ -102,6 +102,22 @@ public sealed class VelopackUpdateServiceTests
         Assert.False(service.ApplyUpdatesAndRestart().IsSuccess);
     }
 
+    [Fact]
+    public async Task APlatformWithoutUpdatesReportsNoneWithoutProbing()
+    {
+        var logger = new TestLogger();
+        using var service = new VelopackUpdateService(logger, new SettingsService(new InMemoryStorageProvider()), platformUpdates: false);
+
+        Assert.False(service.SupportsInAppApply);
+        Assert.False(string.IsNullOrWhiteSpace(service.CurrentDisplayVersion));
+        var check = await service.CheckForUpdatesAsync();
+        await service.GetChannelAsync();
+
+        Assert.True(check.IsSuccess);
+        Assert.Null(check.Value);
+        Assert.DoesNotContain(logger.Entries, entry => entry.Category == "Updates");
+    }
+
     private static Velopack.UpdateInfo PendingUpdate(string version)
     {
         var asset = new VelopackAsset
