@@ -9,12 +9,14 @@ import { AppErrorBoundary } from '@/components/error/AppErrorBoundary'
 import { installGlobalErrorHandlers } from '@/components/error/global-error-handlers'
 import { EventStreamProvider } from '@/events/EventStreamProvider'
 import { KeybindProvider } from '@/keybinds/KeybindProvider'
+import { installAndroidInput } from '@/lib/android-input'
 import { applyRenderEngine } from '@/lib/engine'
 
 installGlobalErrorHandlers()
 
 // Must run before React mounts so the notes stylesheet gate applies on first paint.
 applyRenderEngine()
+installAndroidInput()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
