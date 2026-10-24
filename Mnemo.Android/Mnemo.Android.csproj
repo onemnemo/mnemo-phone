@@ -1,0 +1,125 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <ApplicationId>app.mnemo.notes</ApplicationId>
+    <!-- Typst only exists for arm64, and every current tablet is arm64. -->
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <!-- ASP.NET Core has no Android runtime pack. Its assemblies are plain managed code, so the
+         Host's framework reference is dropped here and the assemblies are referenced below. -->
+    <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
+    <!-- Where `npm run build` in mnemo-web leaves the web app. -->
+    <SpaDistDir Condition="'$(SpaDistDir)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', 'mnemo-web', 'dist'))</SpaDistDir>
+    <TypstRuntimeDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', 'Mnemo.Host', 'TypstRuntime'))</TypstRuntimeDir>
+    <!-- Restored by scripts/restore-typst with -Rid android-arm64. -->
+    <TypstAndroidBinary>$(TypstRuntimeDir)binaries/android-arm64/typst</TypstAndroidBinary>
+  </PropertyGroup>
+
+  <!-- The version comes from Directory.Build.props like the desktop's. AndroidBuildCounter (0 to 99)
+       tells apart several store uploads of one version, such as nightlies. -->
+  <PropertyGroup>
+    <AndroidBuildCounter Condition="'$(AndroidBuildCounter)' == ''">0</AndroidBuildCounter>
+    <_MnemoMajor>$([System.Version]::Parse('$(VersionPrefix)').Major)</_MnemoMajor>
+    <_MnemoMinor>$([System.Version]::Parse('$(VersionPrefix)').Minor)</_MnemoMinor>
+    <_MnemoPatch>$([System.Version]::Parse('$(VersionPrefix)').Build)</_MnemoPatch>
+    <!-- versionCode = major*1000000 + minor*10000 + patch*100 + AndroidBuildCounter -->
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($(_MnemoMajor), 1000000)), $([MSBuild]::Multiply($(_MnemoMinor), 10000)))), $([MSBuild]::Add($([MSBuild]::Multiply($(_MnemoPatch), 100)), $(AndroidBuildCounter)))))</ApplicationVersion>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+  </PropertyGroup>
+
+  <!-- Debug installs straight to a device; Release is the bundle Play takes, with an apk beside it
+       for sideloading. Release signs only when a keystore is passed:
+       -p:AndroidSigningKeyStore=<path> -p:AndroidSigningKeyAlias=<alias>, with the passwords in the
+       MNEMO_ANDROID_STORE_PASS and MNEMO_ANDROID_KEY_PASS environment variables. -->
+  <PropertyGroup>
+    <AndroidPackageFormat Condition="'$(Configuration)' == 'Release'">aab</AndroidPackageFormat>
+    <AndroidPackageFormat Condition="'$(Configuration)' != 'Release'">apk</AndroidPackageFormat>
+    <AndroidPackageFormats Condition="'$(Configuration)' == 'Release'">aab;apk</AndroidPackageFormats>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' And '$(AndroidSigningKeyStore)' != ''">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningStorePass Condition="'$(AndroidSigningStorePass)' == ''">env:MNEMO_ANDROID_STORE_PASS</AndroidSigningStorePass>
+    <AndroidSigningKeyPass Condition="'$(AndroidSigningKeyPass)' == ''">env:MNEMO_ANDROID_KEY_PASS</AndroidSigningKeyPass>
+  </PropertyGroup>
+
+  <!-- The managed ASP.NET Core assemblies, taken from the pinned Linux arm64 runtime pack of the
+       same servicing version as the Android runtime. -->
+  <PropertyGroup>
+    <AspNetCorePackVersion>$(BundledNETCoreAppPackageVersion)</AspNetCorePackVersion>
+    <AspNetCorePackDir>$(NuGetPackageRoot)microsoft.aspnetcore.app.runtime.linux-arm64/$(AspNetCorePackVersion)/runtimes/linux-arm64/lib/net10.0/</AspNetCorePackDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageDownload Include="Microsoft.AspNetCore.App.Runtime.linux-arm64" Version="[$(AspNetCorePackVersion)]" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(NuGetPackageRoot)' != ''">
+    <_AspNetDll Include="$(AspNetCorePackDir)*.dll"
+                Exclude="$(AspNetCorePackDir)Microsoft.AspNetCore.Server.IIS*.dll;$(AspNetCorePackDir)Microsoft.AspNetCore.Server.HttpSys.dll" />
+    <Reference Include="@(_AspNetDll)" Private="true" />
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- The pack is ReadyToRun for linux-arm64; the runtime here only reads its IL. -->
+    <NoWarn>$(NoWarn);CS8012</NoWarn>
+  </PropertyGroup>
+  <Target Name="CheckAspNetCore" BeforeTargets="ResolveAssemblyReferences" Condition="'@(_AspNetDll)' == ''">
+    <Error Text="No ASP.NET Core assemblies at $(AspNetCorePackDir). Run a restore so the pinned runtime pack is downloaded." />
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mnemo.Host\Mnemo.Host.csproj" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
+  </ItemGroup>
+
+  <!-- The desktop window's native libraries do nothing here. The managed PhotinoX assembly stays,
+       because Host types name it. The legacy Spellcheck dictionaries stay out as on the desktop. -->
+  <Target Name="DropDesktopOnlyFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+        Condition="$([System.String]::Copy('%(Filename)').StartsWith('PhotinoX.Native'))
+                Or $([System.String]::Copy('%(RelativePath)').Contains('Dictionaries/Spellcheck'))
+                Or $([System.String]::Copy('%(RelativePath)').Contains('Dictionaries\Spellcheck'))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The web app travels inside the package and is unpacked beside the data, because the
+       server serves it from a folder. -->
+  <ItemGroup Condition="Exists('$(SpaDistDir)')">
+    <AndroidAsset Include="$(SpaDistDir)**\*" LogicalName="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="WarnNoSpa" BeforeTargets="Build" Condition="!Exists('$(SpaDistDir)')">
+    <Warning Text="No web build at $(SpaDistDir). Run npm run build in mnemo-web first." />
+  </Target>
+
+  <!-- Files the desktop build copies beside the app. Content of a referenced project never
+       reaches the package, so they travel as assets and are unpacked on first launch. -->
+  <ItemGroup>
+    <AndroidAsset Include="..\Mnemo.Infrastructure\Dictionaries\Proofing\**\*" LogicalName="content\Dictionaries\Proofing\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidAsset Include="$(TypstRuntimeDir)typst-packages\**\*" LogicalName="content\TypstRuntime\typst-packages\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidAsset Include="$(TypstRuntimeDir)fonts\**\*" LogicalName="content\TypstRuntime\fonts\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The licence texts the desktop's PublishLicenseTexts puts beside the app, laid out the same
+       way. Each proofing dictionary's own notice travels with it above. -->
+  <ItemGroup>
+    <AndroidAsset Include="..\LICENSE;..\NOTICE;..\THIRD-PARTY-NOTICES" LogicalName="%(Filename)%(Extension)" />
+    <AndroidAsset Include="..\LICENSES\**\*" LogicalName="licenses\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Android runs nothing from the app's data folder, only from its native library folder, so
+       the static Typst build ships there under a library name. -->
+  <PropertyGroup>
+    <TypstNativeLib>$(MSBuildProjectDirectory)/obj/typst/arm64-v8a/libtypst.so</TypstNativeLib>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(TypstAndroidBinary)')">
+    <AndroidNativeLibrary Include="$(TypstNativeLib)" Abi="arm64-v8a" />
+  </ItemGroup>
+  <Target Name="StageTypstNativeLib" BeforeTargets="PrepareForBuild" Condition="Exists('$(TypstAndroidBinary)')">
+    <Copy SourceFiles="$(TypstAndroidBinary)" DestinationFiles="$(TypstNativeLib)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="WarnNoTypst" BeforeTargets="Build" Condition="!Exists('$(TypstAndroidBinary)')">
+    <Warning Text="No Typst binary at $(TypstAndroidBinary). Run scripts/restore-typst -Rid android-arm64, or PDF export is unavailable." />
+  </Target>
+</Project>
