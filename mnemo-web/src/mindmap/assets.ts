@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 
 import { apiFetch } from "@/api/client"
 import { fetchAssetBlob, fetchAssetBlobUrl } from "@/api/asset-blob"
+import { isAndroid } from "@/lib/platform"
 
 export interface MindmapAsset {
   assetId: string
@@ -10,8 +11,8 @@ export interface MindmapAsset {
 
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp"])
 
-// Not image/* because that would offer SVG and TIFF. The store refuses both.
-export const IMAGE_ACCEPT = ".png,.jpg,.jpeg,.gif,.webp,.bmp"
+// Not image/* because that would offer SVG and TIFF. The store refuses both. Android gets the types because its file chooser reads these strings as MIME types.
+export const IMAGE_ACCEPT = isAndroid ? [...IMAGE_TYPES].join(",") : ".png,.jpg,.jpeg,.gif,.webp,.bmp"
 
 export function isStorableImage(type: string): boolean {
   return IMAGE_TYPES.has(type)
