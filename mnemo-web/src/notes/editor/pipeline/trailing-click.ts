@@ -5,6 +5,7 @@ import type { EditorView } from 'prosemirror-view';
 import { lineOf } from '../blocks/shared';
 import { isContentVisuallyEmpty } from '../commands/structure';
 import { asOwnUndoStep } from '../history';
+import { isAndroid } from '../../../lib/platform';
 
 function isSpareTextBlock(node: PMNode): boolean {
   if (node.type.name !== 'paragraph') return false;
@@ -12,8 +13,10 @@ function isSpareTextBlock(node: PMNode): boolean {
   return line !== null && node.childCount === 1 && isContentVisuallyEmpty(line.content);
 }
 
-function pressedBelowEverything(view: EditorView, event: MouseEvent): boolean {
-  if (event.target !== view.dom) return false;
+function pressedBelowEverything(view: EditorView, event: MouseEvent, touch: boolean): boolean {
+  // A finger is retargeted to the nearest editable element, so a tap under a block lands on it.
+  const target = event.target as Node | null;
+  if (target !== view.dom && !(touch && target && view.dom.contains(target))) return false;
   const last = view.dom.lastElementChild;
   if (!last) return false;
   return event.clientY > last.getBoundingClientRect().bottom;
@@ -37,12 +40,17 @@ function appendAndFocus(view: EditorView): void {
 }
 
 export function trailingClickPlugin(): Plugin {
+  let touch = false;
   return new Plugin({
     props: {
       handleDOMEvents: {
+        pointerdown(_view, event) {
+          touch = isAndroid && (event.pointerType === 'touch' || event.pointerType === 'pen');
+          return false;
+        },
         mousedown(view, event) {
           if (!view.editable || event.button !== 0) return false;
-          if (!pressedBelowEverything(view, event)) return false;
+          if (!pressedBelowEverything(view, event, touch)) return false;
           // Prevents the browser from moving focus or setting a selection from the coordinates.
           event.preventDefault();
           appendAndFocus(view);

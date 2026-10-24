@@ -229,6 +229,27 @@ describe('block marquee pointer ownership', () => {
     expect(view.dom.hasAttribute('data-block-marquee')).toBe(false);
   });
 
+  it('starts a marquee from a finger in the margin on desktop', () => {
+    open([block('Text', [span('first')]), block('Text', [span('second')])]);
+    const down = new PointerEvent('pointerdown', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      buttons: 1,
+      clientX: 50,
+      clientY: 10,
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: 'touch',
+    });
+    act(() => scroll.dispatchEvent(down));
+    flushFrames();
+    pointer(window, 'pointermove', 150, 125);
+
+    expect(selected().size).toBe(2);
+    pointer(window, 'pointerup', 150, 125);
+  });
+
   it('keeps the painted marquee anchored to the exact gutter press', () => {
     const blocks = [block('Text', [span('first')]), block('Text', [span('second')])];
     open(blocks);

@@ -16,6 +16,7 @@ import {
   type Point,
 } from './marquee-hit';
 import { restoreTextSelection, suppressTextSelection } from '../../lib/dnd/drag-select';
+import { isAndroid } from '../../lib/platform';
 
 const START_THRESHOLD = 6;
 const TEXT_COLUMN_INSET = 8;
@@ -239,6 +240,8 @@ export function BlockSelectionOverlay({
     };
 
     const onPointerDown = (event: PointerEvent) => {
+      // A finger in the margin scrolls the page; the marquee is a pointer gesture.
+      if (isAndroid && event.pointerType === 'touch') return;
       if (event.button !== 0 || !event.isPrimary || drag.current) return;
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;

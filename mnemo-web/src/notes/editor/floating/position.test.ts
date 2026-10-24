@@ -24,6 +24,13 @@ describe('above/below', () => {
     expect(placement.top).toBe(200 - SIZE.height - 8);
   });
 
+  it('sits below the selection when asked, even with room above', () => {
+    const anchor = rectAt(200, 400);
+    const placement = placeToolbar(anchor, SIZE, VIEWPORT, true);
+    expect(placement.showAbove).toBe(false);
+    expect(placement.top).toBeGreaterThan(anchor.bottom);
+  });
+
   it('drops below once the selection is too close to the top', () => {
     const anchor = rectAt(MIN_ABOVE_SPACE - 1, 400);
     const placement = placeToolbar(anchor, SIZE, VIEWPORT);

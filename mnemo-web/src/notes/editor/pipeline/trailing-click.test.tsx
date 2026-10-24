@@ -3,10 +3,21 @@
 // jsdom lays nothing out so the block boxes are stubbed.
 
 import { EditorView } from 'prosemirror-view';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { buildNoteEditState } from '../../edit/build-edit-state';
 import { block, span } from '../mapper/fixtures';
+
+const platform = vi.hoisted(() => ({ android: false }));
+vi.mock('../../../lib/platform', () => ({
+  get isAndroid() {
+    return platform.android;
+  },
+}));
+
+afterEach(() => {
+  platform.android = false;
+});
 
 type Blocks = Parameters<typeof buildNoteEditState>[0];
 
@@ -112,6 +123,42 @@ describe('a press below the last block', () => {
     expect(press(documentBottom() + 20)).toBe(true);
     expect(blockTexts()).toEqual(['above', '']);
     expect(view!.state.selection.from).toBe(view!.state.doc.content.size - 2);
+  });
+
+  const columns = () =>
+    block('TwoColumn', [span('')], { kind: 'twoColumn', splitRatio: 0.5 }, {
+      children: [
+        block('ColumnGroup', [span('')], { kind: 'empty' }, { children: [block('Text', [span('left')])] }),
+        block('ColumnGroup', [span('')], { kind: 'empty' }, { children: [block('Text', [span('right')])] }),
+      ],
+    });
+
+  it('appends a block under a two-column block', () => {
+    open([columns()]);
+    expect(press(documentBottom() + 20)).toBe(true);
+    expect(view!.state.doc.childCount).toBe(2);
+    expect(view!.state.doc.lastChild!.type.name).toBe('paragraph');
+  });
+
+  it('takes a touch press retargeted onto the last block, but not a mouse one', () => {
+    platform.android = true;
+    open([columns()]);
+    const target = view!.dom.lastElementChild!;
+    expect(press(documentBottom() + 20, { target })).toBe(false);
+    const down = new Event('pointerdown', { bubbles: true });
+    Object.defineProperty(down, 'pointerType', { value: 'touch' });
+    view!.dom.dispatchEvent(down);
+    expect(press(documentBottom() + 20, { target })).toBe(true);
+    expect(view!.state.doc.childCount).toBe(2);
+  });
+
+  it('leaves a retargeted touch press to the block on desktop', () => {
+    open([columns()]);
+    const target = view!.dom.lastElementChild!;
+    const down = new Event('pointerdown', { bubbles: true });
+    Object.defineProperty(down, 'pointerType', { value: 'touch' });
+    view!.dom.dispatchEvent(down);
+    expect(press(documentBottom() + 20, { target })).toBe(false);
   });
 
   it('leaves a press on a block alone, so the caret still lands where it was aimed', () => {

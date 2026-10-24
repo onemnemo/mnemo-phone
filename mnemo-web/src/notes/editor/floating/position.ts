@@ -30,11 +30,14 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
-export function placeToolbar(anchor: Rect, size: Size, viewport: Size): Placement {
-  const showAbove = anchor.top >= MIN_ABOVE_SPACE;
+/** Clears the touch selection handles that hang under the text. */
+const GUTTER_BELOW_TOUCH = 28;
+
+export function placeToolbar(anchor: Rect, size: Size, viewport: Size, preferBelow = false): Placement {
+  const showAbove = !preferBelow && anchor.top >= MIN_ABOVE_SPACE;
   const preferredTop = showAbove
     ? anchor.top - size.height - GUTTER_ABOVE
-    : anchor.bottom + GUTTER_BELOW;
+    : anchor.bottom + (preferBelow ? GUTTER_BELOW_TOUCH : GUTTER_BELOW);
 
   const top = clamp(preferredTop, EDGE_MARGIN, viewport.height - size.height - EDGE_MARGIN);
 

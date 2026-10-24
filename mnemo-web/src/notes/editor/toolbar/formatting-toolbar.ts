@@ -1,4 +1,4 @@
-import { Plugin, PluginKey, type EditorState } from 'prosemirror-state';
+import { Plugin, PluginKey, TextSelection, type EditorState, type Selection as EditorSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import {
   EDITOR_COMMANDS,
@@ -19,6 +19,7 @@ import { placePopover, placeToolbar, type Rect } from '../floating/position';
 import { anchorInContainer, scrollContainerOf } from '../floating/scroll-container';
 import { createRovingFocus } from '../floating/roving-focus';
 import { openTransientFocus, type TransientFocusScope } from '../focus';
+import { isAndroid } from '../../../lib/platform';
 import { createLinkPopover } from './link-popover';
 import { linkPopoverFor, registerLinkPopover, unregisterLinkPopover } from './link-popover-registry';
 import { liveChordMatches } from '../commands/live-chord';
@@ -33,6 +34,9 @@ const selectionSetCounter = new PluginKey<number>('mnemo-toolbar-selection-set')
 
 // Hiding at once makes the toolbar blink when a selection reads empty for a frame.
 const CLOSE_DELAY_MS = 80;
+
+/** How long a touch selection must hold still before the toolbar follows it. */
+const TOUCH_SETTLE_MS = 150;
 
 export interface FormattingToolbarOptions {
   readonly commands?: readonly EditorCommand[];
@@ -62,6 +66,26 @@ function measureAnchor(view: EditorView): Rect | null {
 // Matched here rather than bound by the keymap since the link chord opens UI.
 const LINK_ACTION = 'editor.link';
 const LINK_DEFAULT_CHORD = 'Primary+Shift+L';
+
+/** Takes up a touch selection the DOM holds but ProseMirror has not read. */
+function adoptDomSelection(view: EditorView): void {
+  if (view.composing) return;
+  const sel = document.getSelection();
+  if (!sel?.anchorNode || !sel.focusNode) return;
+  if (!view.dom.contains(sel.anchorNode) || !view.dom.contains(sel.focusNode)) return;
+  const current = view.state.selection;
+  if (!current.empty && !(current instanceof TextSelection)) return;
+  if (sel.isCollapsed === current.empty) return;
+  try {
+    const { doc } = view.state;
+    const anchor = view.posAtDOM(sel.anchorNode, sel.anchorOffset);
+    const head = view.posAtDOM(sel.focusNode, sel.focusOffset);
+    const next = TextSelection.between(doc.resolve(anchor), doc.resolve(head));
+    if (!next.eq(current)) view.dispatch(view.state.tr.setSelection(next).setMeta('pointer', true));
+  } catch {
+    // A DOM point ProseMirror cannot map; its own reading stands.
+  }
+}
 
 function blocksInSelection(state: EditorState): number {
   let count = 0;
@@ -135,6 +159,8 @@ export function formattingToolbarPlugin(options: FormattingToolbarOptions = {}):
       let panel: Panel | null = null;
       // Set after an outside press since ProseMirror keeps its selection and the bubble would hang over the page.
       let dismissed = false;
+      // The selection at the dismissal, until the selection empties.
+      let dismissedAt: EditorSelection | null = null;
       let selecting = false;
       let closeTimer: ReturnType<typeof setTimeout> | null = null;
       let focusScope: TransientFocusScope | null = null;
@@ -302,7 +328,7 @@ export function formattingToolbarPlugin(options: FormattingToolbarOptions = {}):
           if (!culled) {
             const size = { width: dom.root.offsetWidth, height: dom.root.offsetHeight };
             const viewport = { width: window.innerWidth, height: window.innerHeight };
-            const placement = placeToolbar(anchor, size, viewport);
+            const placement = placeToolbar(anchor, size, viewport, isAndroid);
             dom.root.style.top = `${String(placement.top)}px`;
             dom.root.style.left = `${String(placement.left)}px`;
             dom.root.classList.toggle(`${ROOT}-below`, !placement.showAbove);
@@ -443,6 +469,8 @@ export function formattingToolbarPlugin(options: FormattingToolbarOptions = {}):
         if (!target) return;
         if (linkPopover.contains(target)) return;
         if (editorView.dom.contains(target)) {
+          // On Android this is a tap's late compatibility press and must not hide the bubble.
+          if (isAndroid) return;
           selecting = true;
           hide();
           return;
@@ -456,6 +484,7 @@ export function formattingToolbarPlugin(options: FormattingToolbarOptions = {}):
         if (dom.root.contains(target)) return;
         if (linkPopover.isOpen()) linkPopover.close();
         dismissed = true;
+        dismissedAt = editorView.state.selection;
         // Released before hiding since hide must not refocus the editor at mousedown.
         focusScope?.release();
         focusScope = null;
@@ -468,7 +497,43 @@ export function formattingToolbarPlugin(options: FormattingToolbarOptions = {}):
         selecting = false;
         sync(editorView, true);
       }
-      document.addEventListener('mouseup', onDocumentMouseUp, true);
+
+      // On Android the bubble follows the selection once it settles after the pointer lifts.
+      let touchTimer: ReturnType<typeof setTimeout> | null = null;
+      function onDocumentPointerDown(event: PointerEvent): void {
+        if (editorView.dom.contains(event.target as Node | null)) selecting = true;
+      }
+      function onDocumentPointerUp(): void {
+        onDocumentMouseUp();
+        scheduleSettle();
+      }
+      function settle(): void {
+        touchTimer = null;
+        adoptDomSelection(editorView);
+        const { selection } = editorView.state;
+        if (selection.empty) {
+          dismissedAt = null;
+          return;
+        }
+        selecting = false;
+        // Only a new selection brings back a bubble the user waved away.
+        if (dismissed && dismissedAt?.eq(selection)) return;
+        dismissed = false;
+        dismissedAt = null;
+        sync(editorView, true);
+      }
+      function scheduleSettle(): void {
+        if (touchTimer !== null) clearTimeout(touchTimer);
+        touchTimer = setTimeout(settle, TOUCH_SETTLE_MS);
+      }
+      if (isAndroid) {
+        document.addEventListener('pointerdown', onDocumentPointerDown, true);
+        document.addEventListener('pointerup', onDocumentPointerUp, true);
+        document.addEventListener('pointercancel', onDocumentPointerUp, true);
+        document.addEventListener('selectionchange', scheduleSettle);
+      } else {
+        document.addEventListener('mouseup', onDocumentMouseUp, true);
+      }
 
       function onToolbarKeyDown(event: KeyboardEvent): void {
         if (event.defaultPrevented) return;
@@ -531,6 +596,11 @@ export function formattingToolbarPlugin(options: FormattingToolbarOptions = {}):
           document.removeEventListener('mousedown', onDocumentMouseDown, true);
           document.removeEventListener('mouseup', onDocumentMouseUp, true);
           editorView.dom.removeEventListener('keydown', onEditorKeyDown, true);
+          document.removeEventListener('pointerup', onDocumentPointerUp, true);
+          document.removeEventListener('pointercancel', onDocumentPointerUp, true);
+          document.removeEventListener('pointerdown', onDocumentPointerDown, true);
+          document.removeEventListener('selectionchange', scheduleSettle);
+          if (touchTimer !== null) clearTimeout(touchTimer);
           focusEntries.delete(editorView);
           unregisterLinkPopover(editorView);
           linkPopover.destroy();
