@@ -20,8 +20,35 @@ namespace Mnemo.Android;
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout
         | ConfigChanges.SmallestScreenSize | ConfigChanges.KeyboardHidden | ConfigChanges.UiMode,
     WindowSoftInputMode = SoftInput.AdjustResize)]
+// Drive, Gmail and most file managers hand over a .mnemo file under a generic type, often with
+// no name in the path, so the generic types are claimed too and the host reads the file to decide.
+// Only content URIs are claimed: a file URI could point the app at its own private files.
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault],
+    DataSchemes = ["content"], DataMimeTypes = [MnemoMime, "application/octet-stream", "application/zip"],
+    Icon = FileIcon)]
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault],
+    DataSchemes = ["content"], DataHost = "*", DataMimeType = "*/*",
+    DataPathSuffix = ".mnemo", DataPathPatterns = [PathOneDot, PathTwoDots, PathThreeDots, PathFourDots],
+    Icon = FileIcon)]
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault],
+    DataSchemes = ["content"], DataHost = "*",
+    DataPathSuffix = ".mnemo", DataPathPatterns = [PathOneDot, PathTwoDots, PathThreeDots, PathFourDots],
+    Icon = FileIcon)]
+[IntentFilter([Intent.ActionSend], Categories = [Intent.CategoryDefault],
+    DataMimeTypes = [MnemoMime, "application/octet-stream"],
+    Icon = FileIcon)]
 public sealed class MainActivity : Activity
 {
+    private const string MnemoMime = "application/x-mnemo";
+    private const string FileIcon = "@mipmap/ic_mnemo_file";
+
+    // pathSuffix needs Android 12. Before it, a pattern's wildcard stops at the first dot, so
+    // names with more dots need patterns of their own.
+    private const string PathOneDot = @".*\\.mnemo";
+    private const string PathTwoDots = @".*\\..*\\.mnemo";
+    private const string PathThreeDots = @".*\\..*\\..*\\.mnemo";
+    private const string PathFourDots = @".*\\..*\\..*\\..*\\.mnemo";
+
     private static EmbeddedHost? s_host;
     private static readonly SemaphoreSlim s_startLock = new(1, 1);
 
@@ -58,7 +85,62 @@ public sealed class MainActivity : Activity
             OnBackInvokedDispatcher.RegisterOnBackInvokedCallback(IOnBackInvokedDispatcher.PriorityDefault, _back);
         }
 
-        _ = StartAsync();
+        _started = StartAsync();
+
+        // A recreated activity gets its first intent again, which was already handled.
+        if (savedInstanceState is null && Intent is { } intent
+            && (intent.Flags & ActivityFlags.LaunchedFromHistory) == 0)
+        {
+            _ = OpenIncomingAsync(intent);
+        }
+    }
+
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        if (intent is null)
+            return;
+        Intent = intent;
+        _ = OpenIncomingAsync(intent);
+    }
+
+    private Task _started = Task.CompletedTask;
+
+    /// <summary>Stages a file another app asked us to open and offers it to the page.</summary>
+    private async Task OpenIncomingAsync(Intent intent)
+    {
+        if (IncomingFiles.UriOf(intent) is not { } uri)
+            return;
+
+        string? stagingId = null;
+        try
+        {
+            await _started.ConfigureAwait(false);
+            if (s_host is null)
+            {
+                global::Android.Util.Log.Warn("MnemoAndroid", "An opened file arrived but the host did not start.");
+            }
+            else
+            {
+                var context = ApplicationContext!;
+                stagingId = await Task.Run(() => IncomingFiles.StageAsync(context, uri)).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Error("MnemoAndroid", $"Could not open a file: {ex}");
+        }
+
+        try
+        {
+            MnemoWebView.OfferPackage(stagingId ?? MnemoWebView.PackageFailed);
+            // A page that is not up yet takes it when it starts.
+            RunOnUiThread(() => _web?.EvaluateJavascript("window.__mnemoTakePackage && window.__mnemoTakePackage()", null));
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Error("MnemoAndroid", $"Could not offer an opened file: {ex}");
+        }
     }
 
     protected override void OnDestroy()
@@ -128,7 +210,7 @@ public sealed class MainActivity : Activity
             UnpackAssets(activity, "content", contentRoot);
             var typst = Path.Combine(activity.ApplicationInfo!.NativeLibraryDir!, "libtypst.so");
 
-            s_host = await EmbeddedHost.StartAsync(spaRoot, contentRoot, typst).ConfigureAwait(false);
+            s_host = await EmbeddedHost.StartAsync(spaRoot, contentRoot, typst, opensIncomingFiles: true).ConfigureAwait(false);
             return s_host.Url;
         }
         finally

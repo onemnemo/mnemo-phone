@@ -217,9 +217,12 @@ internal sealed class AndroidFileDialogs : IExternalFileDialogs
         }
     }
 
-    private string? DisplayName(AndroidUri uri)
+    private string? DisplayName(AndroidUri uri) => DisplayName(_activity.ContentResolver!, uri);
+
+    /// <summary>The name a document provider gives the file, or null when it gives none.</summary>
+    public static string? DisplayName(ContentResolver resolver, AndroidUri uri)
     {
-        using var cursor = _activity.ContentResolver!.Query(uri, [IOpenableColumns.DisplayName], null, null, null);
+        using var cursor = resolver.Query(uri, [IOpenableColumns.DisplayName], null, null, null);
         if (cursor is null || !cursor.MoveToFirst())
             return null;
         var name = cursor.GetString(0);

@@ -3,6 +3,7 @@ using Android.OS;
 using Android.Views;
 using Android.Webkit;
 using Java.Interop;
+using Mnemo.Host.Transfer;
 
 namespace Mnemo.Android;
 
@@ -132,10 +133,38 @@ public sealed class MnemoWebView : WebView
         }
     }
 
+    /// <summary>What another app asked us to open: a staging id, or <see cref="PackageFailed"/>.</summary>
+    private static string? s_pendingPackage;
+
+    public const string PackageFailed = "failed";
+
+    /// <summary>Holds a package for the page until it takes it, replacing one it never took.</summary>
+    public static void OfferPackage(string stagingIdOrFailed)
+    {
+        while (true)
+        {
+            var current = Volatile.Read(ref s_pendingPackage);
+            // A failure never hides a good file the page has not taken yet.
+            if (stagingIdOrFailed == PackageFailed && current is not null && current != PackageFailed)
+                return;
+            if (Interlocked.CompareExchange(ref s_pendingPackage, stagingIdOrFailed, current) != current)
+                continue;
+            // The replaced file will never be taken, so its staged copy goes now.
+            if (current is not null && current != PackageFailed)
+                TransferStagingStore.DeleteIncoming(current);
+            return;
+        }
+    }
+
     private sealed class Bridge(MnemoWebView view) : Java.Lang.Object
     {
         [JavascriptInterface]
         [Export("setHandwriting")]
         public void SetHandwriting(bool on) => view._handwriting = on;
+
+        // Hands over the offered package once, so a page reload does not open it again.
+        [JavascriptInterface]
+        [Export("takePackage")]
+        public string TakePackage() => Interlocked.Exchange(ref s_pendingPackage, null) ?? "";
     }
 }
