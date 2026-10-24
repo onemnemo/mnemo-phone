@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { CardDto, TestQueueDto } from "@/api/types"
-import { resetShutdownForTests, runShutdown } from "@/app/shutdown"
+import { resetShutdownForTests, runPauseFlush, runShutdown } from "@/app/shutdown"
 
 import { TestPage } from "./TestPage"
 import { useTest } from "./store"
@@ -110,5 +110,29 @@ describe("a test in progress while the window is closing", () => {
     })
 
     expect(mocks.recordActivity).not.toHaveBeenCalled()
+  })
+})
+
+describe("a test in progress while the app goes to the background", () => {
+  it("leaves the test running", async () => {
+    await act(async () => {
+      root.render(<StrictMode><TestPage deckId="d1" /></StrictMode>)
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    act(() => {
+      useTest.getState().reveal()
+      useTest.getState().grade("gotIt")
+    })
+
+    await act(async () => {
+      await runPauseFlush()
+    })
+
+    expect(mocks.recordActivity).not.toHaveBeenCalled()
+    expect(useTest.getState().status).toBe("active")
+    expect(useTest.getState().deckId).toBe("d1")
+    expect(useTest.getState().index).toBe(1)
   })
 })

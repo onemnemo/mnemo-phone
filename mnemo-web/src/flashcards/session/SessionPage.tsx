@@ -110,7 +110,8 @@ export function SessionPage({
     }
     const start = useSession.getState().start
     void start(deckId, sessionMode, sessionScope, aheadDays)
-    const unregister = onShutdown(() => useSession.getState().end())
+    // Going to the background is not the end of a study session.
+    const unregister = onShutdown(() => useSession.getState().end(), { onPause: false })
     return () => {
       unregister()
       void useSession.getState().end()

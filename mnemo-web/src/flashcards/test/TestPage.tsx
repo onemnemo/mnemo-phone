@@ -74,7 +74,8 @@ export function TestPage({ deckId }: { deckId?: string }) {
       return
     }
     void useTest.getState().start(deckId)
-    const unregister = onShutdown(() => useTest.getState().leave())
+    // Going to the background is not the end of a test.
+    const unregister = onShutdown(() => useTest.getState().leave(), { onPause: false })
     return () => {
       unregister()
       void useTest.getState().leave()

@@ -10,6 +10,7 @@ export type ShutdownGuard = () => Promise<boolean>
 export type DirtyProbe = () => boolean
 
 const participants = new Set<ShutdownParticipant>()
+const pauseParticipants = new Set<ShutdownParticipant>()
 const guards = new Set<ShutdownGuard>()
 const probes = new Set<DirtyProbe>()
 let allowControlledShutdown = false
@@ -51,10 +52,13 @@ function settleControlledShutdownWaiters(started: boolean): void {
   controlledShutdownWaiters.clear()
 }
 
-export function onShutdown(participant: ShutdownParticipant): () => void {
+/** `onPause: false` keeps a participant out of the flush that runs when the Android app goes to the background. */
+export function onShutdown(participant: ShutdownParticipant, { onPause = true }: { onPause?: boolean } = {}): () => void {
   participants.add(participant)
+  if (onPause) pauseParticipants.add(participant)
   return () => {
     participants.delete(participant)
+    pauseParticipants.delete(participant)
   }
 }
 
@@ -87,8 +91,17 @@ export function isAnythingDirty(): boolean {
 
 // Concurrent because the grace period is shared.
 export async function runShutdown(): Promise<void> {
+  await settle(participants)
+}
+
+/** Saves pending work without ending anything, for an app that is going to the background. */
+export async function runPauseFlush(): Promise<void> {
+  await settle(pauseParticipants)
+}
+
+async function settle(from: ReadonlySet<ShutdownParticipant>): Promise<void> {
   // Snapshotted so a participant added mid run does not change the iteration.
-  const running = [...participants].map(async (participant) => participant())
+  const running = [...from].map(async (participant) => participant())
   const results = await Promise.allSettled(running)
   for (const result of results) {
     if (result.status === "rejected") {
