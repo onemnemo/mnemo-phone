@@ -18,6 +18,7 @@ import {
 import { tPlural } from '@/i18n/plural';
 import { useDateTimeFormat } from '@/i18n/date-time';
 import { useT } from '@/i18n/useT';
+import { isAndroid } from '@/lib/platform';
 import { dialog } from '@/stores/dialog';
 import { useSettingsStore } from '@/settings/store';
 import type { NoteSummaryDto } from '@/api/types';
@@ -124,7 +125,8 @@ export function PaneActions({
             type="button"
             aria-label={nt('NoteActions')}
             title={nt('NoteActions')}
-            className={barIconButton()}
+            // Large enough for a finger on a touch screen.
+            className={barIconButton(isAndroid ? 'h-9 w-9' : undefined)}
           >
             <AppIcon name="common/ellipsis" size={16} />
           </button>

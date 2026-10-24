@@ -1,12 +1,19 @@
 import { EmojiPickerPopover } from '@/components/emoji/EmojiPickerPopover';
 import { AppIcon } from '@/components/icon/AppIcon';
 import { useT } from '@/i18n/useT';
+import { isAndroid } from '@/lib/platform';
 
 import { CoverPicker, type CoverChange } from './CoverPicker';
 import { hasCover } from './covers';
 
-const CHROME_BUTTON =
-  'flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] text-ink-3 hover:bg-frame-hover hover:text-ink';
+const CHROME_BUTTON = isAndroid
+  ? 'flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-ink-3'
+  : 'flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] text-ink-3 hover:bg-frame-hover hover:text-ink';
+
+// A touch screen has no hover to reveal the row, so it stays faintly on screen there.
+const CHROME_ROW = isAndroid
+  ? 'mt-3 flex h-9 items-center gap-1 opacity-60'
+  : 'mt-3 flex h-7 items-center gap-1 opacity-0 transition-opacity duration-150 hover:opacity-100 has-[button:focus-visible]:opacity-100 has-[[data-state=open]]:opacity-100 group-has-[[data-note-head]:hover]/scroll:opacity-100';
 
 export function AddHeaderChrome({
   cover,
@@ -29,7 +36,7 @@ export function AddHeaderChrome({
   const coverSet = hasCover(cover);
 
   return (
-    <div className="mt-3 flex h-7 items-center gap-1 opacity-0 transition-opacity duration-150 hover:opacity-100 has-[button:focus-visible]:opacity-100 has-[[data-state=open]]:opacity-100 group-has-[[data-note-head]:hover]/scroll:opacity-100">
+    <div className={CHROME_ROW}>
       <EmojiPickerPopover value={null} label={nt('AddIcon')} onChange={onIcon}>
         <button type="button" className={CHROME_BUTTON}>
           <AppIcon name="notes/emoji" size={14} />

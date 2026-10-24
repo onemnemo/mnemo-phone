@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { AppIcon } from '@/components/icon/AppIcon';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useT } from '@/i18n/useT';
+import { isAndroid } from '@/lib/platform';
+import { cn } from '@/lib/utils';
 import { useNotesQuery } from '@/notes/api';
 
 import { normalizeTag, sameTag, tagCounts } from './tag-model';
@@ -40,7 +42,13 @@ export function TagPicker({ current, onAdd }: { current: readonly string[]; onAd
         <button
           type="button"
           data-tag-stop=""
-          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] text-ink-3 opacity-0 transition-opacity hover:bg-frame-hover hover:text-ink focus-visible:opacity-100 group-hover/tags:opacity-100 data-[state=open]:opacity-100"
+          className={cn(
+            'inline-flex items-center gap-1 rounded-full text-[12px] text-ink-3',
+            // No hover on a touch screen, so the add control stays faintly shown there with room to tap it.
+            isAndroid
+              ? 'min-h-9 px-3 opacity-60 data-[state=open]:opacity-100'
+              : 'px-2 py-0.5 opacity-0 transition-opacity hover:bg-frame-hover hover:text-ink focus-visible:opacity-100 group-hover/tags:opacity-100 data-[state=open]:opacity-100',
+          )}
         >
           <AppIcon name="tag" size={11} />
           {nt('AddTag')}

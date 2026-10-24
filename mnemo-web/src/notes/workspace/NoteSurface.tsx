@@ -176,7 +176,7 @@ export function NoteSurface({
       <PageBarSlot slot="actions">
         <PaneActions note={note} wordCount={wordCount} onMenuOpen={refreshWordCount} measureBandAspect={measureBandAspect} />
       </PageBarSlot>
-      <div ref={scrollRef} className="group/scroll scroll-thin relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+      <div ref={scrollRef} data-note-pane className="group/scroll scroll-thin relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         {/* Hovering the cover or anything from the title up shows the add icon and add cover buttons. */}
         <div data-note-head>
           <CoverBanner token={note.cover} crop={note.coverCrop} onBandWidth={setBannerWidth} />
