@@ -1,6 +1,7 @@
 <#
 Run once after cloning. Re-run with -Force to re-fetch.
 CI passes -Rid explicitly, one per build-matrix leg. Local devs can omit it.
+android-arm64 is the static Linux arm64 build, which Mnemo.Android packages as libtypst.so.
 #>
 [CmdletBinding()]
 param(

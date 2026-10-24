@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run as scripts/restore-typst.sh [--rid <rid>] [--force].
 # CI passes --rid. Local devs can omit it to get the host RID.
+# android-arm64 is the static Linux arm64 build, which Mnemo.Android packages as libtypst.so.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
