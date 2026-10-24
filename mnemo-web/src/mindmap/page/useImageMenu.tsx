@@ -1,9 +1,18 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react"
 import { DropdownMenu } from "radix-ui"
 
 import { Menu, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
 import { CONTENT_CLASS } from "@/components/ui/menu-styles"
 import { useT } from "@/i18n/useT"
+import { isAndroid } from "@/lib/platform"
 
 import { cameraSignal } from "../canvas/camera-signal"
 import type { MindmapEditor } from "../edit/useMindmapEditor"
@@ -14,7 +23,7 @@ import { isImageSlot } from "./image-fill"
 import { focusCanvas, isChromeControl, isTyping } from "./route-guards"
 
 export type ImageMenuRow =
-  | { readonly id: ImageAction | "choose"; readonly label: string; readonly icon: string; readonly danger?: boolean }
+  | { readonly id: ImageAction | "choose" | "addChild" | "addSibling"; readonly label: string; readonly icon: string; readonly danger?: boolean }
   | "separator"
 
 const DELETE_ROW: ImageMenuRow = { id: "delete", label: "Delete", icon: "common/trash", danger: true }
@@ -35,6 +44,25 @@ export function imageMenuRows(filled: boolean): readonly ImageMenuRow[] {
   ]
 }
 
+/**
+ * What the menu offers on anything but a picture: a way to take it off the map by touch, and on a
+ * single node the two adds that Tab and Enter do from a keyboard.
+ */
+export function elementMenuRows(canAdd = false): readonly ImageMenuRow[] {
+  if (!canAdd) {
+    return [DELETE_ROW]
+  }
+  return [
+    { id: "addChild", label: "AddChild", icon: "arrow-right" },
+    { id: "addSibling", label: "AddSibling", icon: "arrow-down" },
+    "separator",
+    DELETE_ROW,
+  ]
+}
+
+/** How long a press that opened the menu stays unable to choose from it. */
+const SETTLE_MS = 350
+
 interface Box {
   readonly left: number
   readonly top: number
@@ -53,18 +81,29 @@ interface ImageMenuHost {
   readonly setSelection: (next: Selection) => void
   readonly editor: MindmapEditor
   readonly pick: (id: string) => void
+  /** Takes these elements off the map as one edit. */
+  readonly remove: (ids: readonly string[]) => void
+  /** Adds a child or a sibling beside a node and starts editing it. */
+  readonly add?: (id: string, where: "child" | "sibling") => void
 }
 
-export function useImageMenu({ stage, scene, selection, setSelection, editor, pick }: ImageMenuHost) {
+export function useImageMenu({ stage, scene, selection, setSelection, editor, pick, remove, add }: ImageMenuHost) {
   const t = useT()
-  const [open, setOpen] = useState<{ id: string; box: Box; fromPill: boolean } | null>(null)
+  const [open, setOpen] = useState<{ id: string; box: Box; fromPill: boolean; ids?: readonly string[] } | null>(null)
+  const openedAt = useRef(0)
+  // What kind of pointer pressed last, since a long press's context menu does not always say.
+  const lastPointer = useRef("mouse")
   const latest = useRef(scene)
   useEffect(() => {
     latest.current = scene
   }, [scene])
 
+  const onPointerDownCapture = useCallback((event: ReactPointerEvent) => {
+    lastPointer.current = event.pointerType
+  }, [])
+
   const openFor = useCallback(
-    (id: string, fromPill = false): boolean => {
+    (id: string, fromPill = false, ids?: readonly string[]): boolean => {
       const pane = stage.current
       const node = nodeOf(pane, id)
       const host = fromPill ? node?.querySelector<HTMLElement>('[data-mm-chrome="imageMenu"]') : node
@@ -78,9 +117,11 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
       const top = Math.max(rect.top, bounds.top)
       const right = Math.min(rect.right, bounds.right)
       const bottom = Math.min(rect.bottom, bounds.bottom)
+      openedAt.current = !isAndroid || lastPointer.current === "mouse" ? 0 : performance.now()
       setOpen({
         id,
         fromPill,
+        ids,
         box: {
           left: left - bounds.left,
           top: top - bounds.top,
@@ -109,6 +150,11 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
       if (isTyping(target) || isChromeControl(target)) {
         return
       }
+      const reported = (event.nativeEvent as Partial<PointerEvent>).pointerType
+      if (reported) {
+        lastPointer.current = reported
+      }
+      const pointerType = lastPointer.current
       const id = target?.closest?.<HTMLElement>(".mm-node")?.dataset.mmId
       const element = id ? scene?.elements.find((candidate) => candidate.id === id) : null
       if (element?.kind === "image") {
@@ -117,13 +163,23 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
         openFor(element.id)
         return
       }
+      // A long press with a finger or pen is the only way to reach a delete on a shape, a line or a
+      // node by touch. A mouse keeps the platform's own menu.
+      if (isAndroid && element && id && pointerType !== "mouse") {
+        event.preventDefault()
+        const held = selection.elements.has(id)
+        if (!held) {
+          setSelection(selectOnly("element", id))
+        }
+        openFor(id, false, held ? [...selection.elements] : [id])
+        return
+      }
       // The menu key sends a context menu with no pointer and a long press with a finger or pen sends one too. Only the first should open the menu.
-      const pointerType = (event.nativeEvent as Partial<PointerEvent>).pointerType
-      if (!id && !pointerType && event.button !== 2 && openOnSelection()) {
+      if (!id && !reported && event.button !== 2 && openOnSelection()) {
         event.preventDefault()
       }
     },
-    [openFor, openOnSelection, scene, setSelection],
+    [openFor, openOnSelection, scene, selection, setSelection],
   )
 
   useEffect(() => {
@@ -160,10 +216,23 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
   }, [openId, scene])
 
   const element = openId ? scene?.elements.find((candidate) => candidate.id === openId) : null
-  const rows = imageMenuRows(element !== null && element !== undefined && !isImageSlot(element))
+  const rows =
+    element && element.kind !== "image"
+      ? elementMenuRows(
+          add !== undefined && element.kind === "node" && (open?.ids === undefined || open.ids.length === 1),
+        )
+      : imageMenuRows(element !== null && element !== undefined && !isImageSlot(element))
 
   const run = (id: string, action: ImageMenuRow) => {
     if (action === "separator") {
+      return
+    }
+    if (action.id === "addChild" || action.id === "addSibling") {
+      add?.(id, action.id === "addChild" ? "child" : "sibling")
+      return
+    }
+    if (action.id === "delete" && open?.ids) {
+      remove(open.ids)
       return
     }
     if (action.id === "choose") {
@@ -202,6 +271,10 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
                 icon={row.icon}
                 danger={row.danger}
                 onSelect={() => {
+                  // The lift of the press that opened the menu can land on a row.
+                  if (performance.now() - openedAt.current < SETTLE_MS) {
+                    return
+                  }
                   if (openId) run(openId, row)
                 }}
               >
@@ -214,5 +287,5 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
     </Menu>
   )
 
-  return { isOpen: open !== null, openOnSelection, openFromPill, onContextMenu, menu }
+  return { isOpen: open !== null, openOnSelection, openFromPill, onContextMenu, onPointerDownCapture, menu }
 }

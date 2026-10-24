@@ -1,11 +1,12 @@
 import { useState } from "react"
 
+import { AppIcon } from "@/components/icon/AppIcon"
 import { useT } from "@/i18n/useT"
 
 import type { ArrowCap, ShapeContent } from "../model/document"
 import type { SceneElement } from "../model/scene"
 import { branchSlot } from "../scene/tokens"
-import { FloatBar, Sep } from "./bits"
+import { FloatBar, Sep, Slot } from "./bits"
 import type { ColorControl } from "./color-control"
 import { EndsPicker } from "./EndsPicker"
 import { EndsGlyph, SwatchGlyph, ThicknessGlyph } from "./glyphs"
@@ -24,9 +25,11 @@ export interface LineBarProps {
   count: number
   onStyle: (patch: LinePatch) => void
   color: ColorControl | null
+  /** Takes the selection off the map. */
+  onDelete?: () => void
 }
 
-export function LineBar({ element, count, onStyle, color }: LineBarProps) {
+export function LineBar({ element, count, onStyle, color, onDelete }: LineBarProps) {
   const t = useT()
   const [open, setOpen] = useState<"ends" | "weight" | "color" | null>(null)
   const line = element.line!
@@ -87,6 +90,15 @@ export function LineBar({ element, count, onStyle, color }: LineBarProps) {
             {t("Mindmap", "DefaultColor")}
           </button>
         </Popped>
+      ) : null}
+
+      {onDelete ? (
+        <>
+          <Sep />
+          <Slot label={t("Mindmap", "Delete")} onClick={onDelete}>
+            <AppIcon name="common/trash" size={15} />
+          </Slot>
+        </>
       ) : null}
 
       {count > 1 ? (

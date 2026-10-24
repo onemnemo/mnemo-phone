@@ -365,7 +365,19 @@ export function MindmapRoute({ mapId }: { mapId: string | undefined }) {
 
   const images = useImageFill({ mapId: mapId ?? "", editor, scene, selection, setSelection, runtime, viewportCentre })
   const pickImage = images.pick
-  const imageMenu = useImageMenu({ stage, scene, selection, setSelection, editor, pick: pickImage })
+  // The delete and the adds are defined further down, once the helpers they need exist.
+  const removeElements = useRef<(ids: readonly string[]) => void>(() => {})
+  const addNode = useRef<(id: string, where: "child" | "sibling") => void>(() => {})
+  const imageMenu = useImageMenu({
+    stage,
+    scene,
+    selection,
+    setSelection,
+    editor,
+    pick: pickImage,
+    remove: (ids) => removeElements.current(ids),
+    add: (id, where) => addNode.current(id, where),
+  })
   const openImageMenu = imageMenu.openOnSelection
   const imageMenuOpen = imageMenu.isOpen
   const openImageMenuFromPill = imageMenu.openFromPill
@@ -399,6 +411,10 @@ export function MindmapRoute({ mapId }: { mapId: string | undefined }) {
     },
     [addChild, hierarchy],
   )
+
+  useEffect(() => {
+    addNode.current = (id, where) => void (where === "child" ? addChild(id) : addSibling(id))
+  }, [addChild, addSibling])
 
   // Returns a promise. Shutdown can await the save.
   const endEdit = useCallback(
@@ -827,22 +843,28 @@ export function MindmapRoute({ mapId }: { mapId: string | undefined }) {
     selectCreated(result)
   }, [capture, editor, hierarchy, map.data, reportShortfall, scene, selectCreated, t])
 
-  const deleteSelection = useCallback(() => {
+  const deleteMany = useCallback((elements: ReadonlySet<string>, edges: ReadonlySet<string> = new Set()) => {
     const ops: MindmapOp[] = []
-    if (selection.elements.size > 0) {
+    if (elements.size > 0) {
       // Detach ends before deleting. The whole change is one undo step.
       if (scene) {
-        ops.push(...detachOps(scene, withDescendants([...selection.elements])))
+        ops.push(...detachOps(scene, withDescendants([...elements])))
       }
-      ops.push(op.del([...selection.elements]))
+      ops.push(op.del([...elements]))
     }
-    for (const edgeId of selection.edges) {
+    for (const edgeId of edges) {
       ops.push(op.unlinkEdge(edgeId))
     }
     if (ops.length > 0) {
       void editor.apply(ops, { label: t("Mindmap", "Delete") })
     }
-  }, [editor, scene, selection, t, withDescendants])
+  }, [editor, scene, t, withDescendants])
+
+  useEffect(() => {
+    removeElements.current = (ids) => deleteMany(new Set(ids))
+  }, [deleteMany])
+
+  const deleteSelection = useCallback(() => deleteMany(selection.elements, selection.edges), [deleteMany, selection])
 
   // A grandparent is the target so a depth-one node cannot be outdented.
   const outdent = useCallback(
@@ -1049,11 +1071,13 @@ export function MindmapRoute({ mapId }: { mapId: string | undefined }) {
         : null,
       onSaveTemplate: soleNode ? () => setCapturing(soleNode) : null,
       onOutdent: soleNode && grandparentOf(hierarchy, soleNode) ? () => outdent(soleNode) : null,
+      onAddChild: soleNode ? () => void addChild(soleNode) : null,
+      onAddSibling: soleNode ? () => void addSibling(soleNode) : null,
       onDuplicate: () => void duplicateSelection(),
       onDelete: deleteSelection,
       deleteCount: reached.size,
     }
-  }, [deleteSelection, duplicateSelection, editor, hierarchy, outdent, pinNodes, scene, selection, soleNode, t])
+  }, [addChild, addSibling, deleteSelection, duplicateSelection, editor, hierarchy, outdent, pinNodes, scene, selection, soleNode, t])
 
   const removeTemplate = useDeleteMindmapTemplate()
 
@@ -1400,6 +1424,7 @@ export function MindmapRoute({ mapId }: { mapId: string | undefined }) {
         onDragOver={images.onDragOver}
         onDrop={images.onDrop}
         onContextMenu={imageMenu.onContextMenu}
+        onPointerDownCapture={imageMenu.onPointerDownCapture}
       >
         <ImageSlotMap.Provider value={mapId ?? ""}>
           <MindmapCanvas

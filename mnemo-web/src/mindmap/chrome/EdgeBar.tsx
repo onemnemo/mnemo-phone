@@ -22,13 +22,15 @@ export interface EdgeBarProps {
   inherit: { inherited: boolean; color: string | undefined }
   // Changing it closes any open panel.
   selectionKey: string
+  /** Removes the selected edges. */
+  onDelete?: () => void
 }
 
 type EdgePanel = "line" | "route" | "ends" | "color"
 
 const WIDTH = 296
 
-export function EdgeBar({ edge, count, onStyle, onLabel, inherit, selectionKey }: EdgeBarProps) {
+export function EdgeBar({ edge, count, onStyle, onLabel, inherit, selectionKey, onDelete }: EdgeBarProps) {
   const t = useT()
   const panel = usePanel<EdgePanel>(selectionKey)
   const [cascade, setCascade] = useState(false)
@@ -126,6 +128,12 @@ export function EdgeBar({ edge, count, onStyle, onLabel, inherit, selectionKey }
           {edge.label || t("Mindmap", "AddLabel")}
         </span>
       </BarButton>
+
+      {onDelete ? (
+        <BarButton label={t("Mindmap", "Delete")} onClick={onDelete} className="w-8 justify-center">
+          <AppIcon name="common/trash" size={15} strokeWidth={2} />
+        </BarButton>
+      ) : null}
 
       {count > 1 ? (
         <>

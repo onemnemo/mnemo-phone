@@ -2,6 +2,7 @@ import { useState } from "react"
 
 import { AppIcon } from "@/components/icon/AppIcon"
 import { useT } from "@/i18n/useT"
+import { isAndroid } from "@/lib/platform"
 
 import type { ElementStyle } from "../model/document"
 import type { SceneElement } from "../model/scene"
@@ -21,6 +22,10 @@ export interface NodeActions {
   collapse: { collapsed: boolean; onToggle: () => void } | null
   onSaveTemplate: (() => void) | null
   onOutdent: (() => void) | null
+  /** Add a child under the one selected node and start editing it, or null for any other selection. */
+  onAddChild?: (() => void) | null
+  /** Add a sibling beside the one selected node and start editing it, or null for any other selection. */
+  onAddSibling?: (() => void) | null
   onDuplicate: () => void
   onDelete: () => void
   deleteCount: number
@@ -39,6 +44,8 @@ export interface NodeBarProps {
 type NodePanel = "kind" | "color" | "shape" | "more"
 
 const WIDTH = 272
+/** Room for the two add buttons and their divider on touch. */
+const ADD_WIDTH = 160
 
 export function NodeBar({ element, count, onStyle, color, onKind, actions, selectionKey }: NodeBarProps) {
   const t = useT()
@@ -50,6 +57,14 @@ export function NodeBar({ element, count, onStyle, color, onKind, actions, selec
     setSubtree(false)
   }
   const kind = nodeKindOf(element.content)
+  // No Tab or Enter on a tablet, so the bar carries the two adds.
+  const adds =
+    isAndroid && count === 1 && actions.onAddChild && actions.onAddSibling
+      ? ([
+          ["AddChild", "arrow-right", actions.onAddChild],
+          ["AddSibling", "arrow-down", actions.onAddSibling],
+        ] as const)
+      : null
   const drawn = color?.color ?? accentOf(element) ?? "var(--ink-3)"
   const opens = (key: NodePanel) => ({ key, open: panel.open === key })
 
@@ -98,7 +113,7 @@ export function NodeBar({ element, count, onStyle, color, onKind, actions, selec
   ]
 
   return (
-    <PanelBar label={t("Mindmap", "NodeOptions")} width={WIDTH} open={panel.open} onClose={panel.close} panels={panels}>
+    <PanelBar label={t("Mindmap", "NodeOptions")} width={adds ? WIDTH + ADD_WIDTH : WIDTH} open={panel.open} onClose={panel.close} panels={panels}>
       <BarButton
         label={kindName}
         labelled
@@ -114,6 +129,27 @@ export function NodeBar({ element, count, onStyle, color, onKind, actions, selec
       </BarButton>
 
       <BarDivider />
+
+      {adds ? (
+        <>
+          {adds.map(([key, icon, add]) => (
+            <BarButton
+              key={key}
+              label={t("Mindmap", key)}
+              labelled
+              onClick={() => {
+                panel.close()
+                add()
+              }}
+              className="gap-1 px-2 text-[12.5px] font-medium"
+            >
+              <AppIcon name={icon} size={14} strokeWidth={2} className="shrink-0" />
+              <span>{t("Mindmap", key)}</span>
+            </BarButton>
+          ))}
+          <BarDivider />
+        </>
+      ) : null}
 
       {color ? (
         <BarButton

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 
+import { isAndroid } from "@/lib/platform"
+
 import type { CanvasRuntime } from "../canvas/runtime"
 import { LINK_COLOR } from "../canvas/edge-style"
 import type { SceneIndex } from "../canvas/scene-index"
@@ -69,6 +71,7 @@ export function MindmapSelectionBar({
           onLabel={() => onEdgeLabel(edge.id)}
           inherit={{ inherited, color: inherited ? edge.color : branch }}
           selectionKey={[...selection.edges].sort().join(" ")}
+          onDelete={isAndroid ? actions.onDelete : undefined}
         />
       </Anchored>
     )
@@ -84,7 +87,13 @@ export function MindmapSelectionBar({
   if (elements.every((element) => element?.line)) {
     return (
       <Anchored runtime={runtime} pane={pane} locate={locateElements(ids)}>
-        <LineBar element={primary} count={ids.length} onStyle={onLineStyle} color={color} />
+        <LineBar
+          element={primary}
+          count={ids.length}
+          onStyle={onLineStyle}
+          color={color}
+          onDelete={isAndroid ? actions.onDelete : undefined}
+        />
       </Anchored>
     )
   }

@@ -16,6 +16,13 @@ import { projectScene } from "../scene/project"
 import { imageMenuRows, useImageMenu } from "./useImageMenu"
 
 vi.mock("@/i18n/useT", () => ({ useT: () => (_ns: string, key: string) => key }))
+
+const platform = vi.hoisted(() => ({ android: false }))
+vi.mock("../../lib/platform", () => ({
+  get isAndroid() {
+    return platform.android
+  },
+}))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const DOCUMENT: MindmapDocument = {
@@ -35,6 +42,7 @@ let applied: MindmapOp[][]
 let picked: string[]
 let selected: Selection
 let menu: ReturnType<typeof useImageMenu>
+let removed: (readonly string[])[]
 
 const editor = {
   apply: vi.fn(async (ops: MindmapOp[]) => {
@@ -43,7 +51,7 @@ const editor = {
   }),
 } as unknown as MindmapEditor
 
-function Harness({ selection }: { selection: Selection }) {
+function Harness({ selection, loaded = true }: { selection: Selection; loaded?: boolean }) {
   const stage = useRef<HTMLDivElement>(null)
   menu = useImageMenu({
     stage,
@@ -54,9 +62,13 @@ function Harness({ selection }: { selection: Selection }) {
     },
     editor,
     pick: (id) => picked.push(id),
+    remove: (ids) => removed.push(ids),
   })
+  if (!loaded) {
+    return <p>Loading</p>
+  }
   return (
-    <div ref={stage} onContextMenu={menu.onContextMenu}>
+    <div ref={stage} onContextMenu={menu.onContextMenu} onPointerDownCapture={menu.onPointerDownCapture}>
       {SCENE.elements.map((element) => (
         <div key={element.id} className="mm-node" data-mm-id={element.id}>
           <span data-testid={element.id} />
@@ -68,12 +80,21 @@ function Harness({ selection }: { selection: Selection }) {
   )
 }
 
-function render(selection: Selection = EMPTY_SELECTION): void {
-  act(() => root.render(<Harness selection={selection} />))
+function render(selection: Selection = EMPTY_SELECTION, loaded = true): void {
+  act(() => root.render(<Harness selection={selection} loaded={loaded} />))
 }
 
 function rightClick(id: string): MouseEvent {
   const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 })
+  act(() => {
+    container.querySelector(`[data-testid="${id}"]`)!.dispatchEvent(event)
+  })
+  return event
+}
+
+function longPress(id: string, pointerType = "touch"): MouseEvent {
+  const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true })
+  Object.defineProperty(event, "pointerType", { value: pointerType })
   act(() => {
     container.querySelector(`[data-testid="${id}"]`)!.dispatchEvent(event)
   })
@@ -90,10 +111,12 @@ beforeEach(() => {
   root = createRoot(container)
   applied = []
   picked = []
+  removed = []
   selected = EMPTY_SELECTION
 })
 
 afterEach(() => {
+  platform.android = false
   act(() => root.unmount())
   container.remove()
 })
@@ -103,6 +126,79 @@ describe("the rows an image offers", () => {
     const ids = (filled: boolean) => imageMenuRows(filled).map((row) => (row === "separator" ? "-" : row.id))
     expect(ids(true)).toEqual(["replace", "crop", "-", "copy", "download", "-", "remove", "delete"])
     expect(ids(false)).toEqual(["choose", "-", "delete"])
+  })
+})
+
+describe("the menu on a node by touch", () => {
+  beforeEach(() => {
+    platform.android = true
+  })
+
+  it("opens with only Delete on a long press, selecting the node", () => {
+    render()
+    const event = longPress("n", "pen")
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(selected).toEqual(selectOnly("element", "n"))
+    expect(items()).toEqual(["Delete"])
+  })
+
+  it("deletes the whole selection when the pressed element is one of several", () => {
+    const both = { ...selectOnly("element", "n"), elements: new Set(["n", "pic"]) } as Selection
+    render(both)
+    longPress("n")
+    const spy = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 1000)
+    act(() => {
+      ;(document.querySelector('[role="menuitem"]') as HTMLElement).click()
+    })
+    spy.mockRestore()
+
+    expect([...removed[0]!].sort()).toEqual(["n", "pic"])
+  })
+
+  it("ignores a row chosen by the lift of the press that opened it", () => {
+    const spy = vi.spyOn(performance, "now").mockReturnValue(1000)
+    render()
+    longPress("n")
+    act(() => {
+      ;(document.querySelector('[role="menuitem"]') as HTMLElement).click()
+    })
+    spy.mockRestore()
+    expect(removed).toEqual([])
+  })
+
+  it("remembers a touch press on a map that was still loading when the hook mounted", () => {
+    render(EMPTY_SELECTION, false)
+    render()
+    const down = new MouseEvent("pointerdown", { bubbles: true, cancelable: true })
+    Object.defineProperty(down, "pointerType", { value: "touch" })
+    act(() => {
+      container.querySelector('[data-testid="n"]')!.dispatchEvent(down)
+    })
+    const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true })
+    act(() => {
+      container.querySelector('[data-testid="n"]')!.dispatchEvent(event)
+    })
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(items()).toEqual(["Delete"])
+  })
+
+  it("leaves a mouse right click on a node to the platform", () => {
+    render()
+    const event = rightClick("n")
+    expect(event.defaultPrevented).toBe(false)
+    expect(items()).toEqual([])
+  })
+})
+
+describe("the menu on a node on desktop", () => {
+  it("leaves a pen or finger long press to the platform menu", () => {
+    render()
+    for (const pointerType of ["pen", "touch"]) {
+      expect(longPress("n", pointerType).defaultPrevented).toBe(false)
+    }
+    expect(items()).toEqual([])
   })
 })
 
