@@ -88,4 +88,21 @@ describe("TransferOverlay gate", () => {
     expect(document.querySelector('[role="dialog"]')).not.toBeNull()
     expect(document.body.textContent).toContain("TransferImportTab")
   })
+
+  it("starts a fresh dialog on the import side when a handed over package opens over an export", async () => {
+    act(() => useTransfer.getState().open({ direction: "both", scope: { label: "Biology", deckIds: ["d1"] } }))
+    mount(<TransferOverlay />)
+    await settle()
+    const exportTab = [...document.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "TransferExportTab")
+    act(() => (exportTab as HTMLElement).click())
+    expect(exportTab?.getAttribute("aria-selected")).toBe("true")
+
+    act(() => useTransfer.getState().open({ direction: "import", scope: null, staged: [] }))
+    await settle()
+
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1)
+    expect(document.querySelector('[role="tab"]')).toBeNull()
+    expect(document.body.textContent).toContain("TransferImportTab")
+    expect(document.body.textContent).not.toContain("TransferExportTab")
+  })
 })

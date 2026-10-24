@@ -26,6 +26,8 @@ import { AddButton } from "@/components/transfer/AddButton"
 import { useImportPicker } from "@/components/transfer/useImportPicker"
 import { useDroppedFiles } from "@/components/transfer/useDroppedFiles"
 import { announceImport, useImportQueue } from "@/components/transfer/useImportQueue"
+import { useSeededFiles } from "@/components/transfer/useSeededFiles"
+import { adoptIncoming } from "@/components/transfer/incoming"
 import { dropRoots, pickedFolder, walkDrop } from "@/components/transfer/folder-walk"
 import type { PickedFile } from "@/components/transfer/import-queue"
 import { useConflictChoice, useExportFormat, useFormatsErrorToast, useItemPhrase, useResetConflict } from "@/components/transfer/useTransferDialog"
@@ -54,10 +56,11 @@ const NOTE_FORMAT_CAPTIONS: Record<string, string> = {
 
 export function NoteTransferOverlay() {
   const target = useNoteTransfer((state) => state.target)
+  const opened = useNoteTransfer((state) => state.opened)
   const close = useNoteTransfer((state) => state.close)
 
   if (!target) return null
-  return <NoteTransfer target={target} onClose={close} />
+  return <NoteTransfer key={opened} target={target} onClose={close} />
 }
 
 function NoteTransfer({ target, onClose }: { target: NoteTransferTarget; onClose: () => void }) {
@@ -89,12 +92,14 @@ function NoteTransfer({ target, onClose }: { target: NoteTransferTarget; onClose
 
   const imports = useImportQueue({
     upload: uploadNoteTransferFile,
+    adopt: (stagingId) => adoptIncoming(stagingId, "notes"),
     discard: discardNoteUpload,
     toRow: queuedFromUpload,
     accepts: (name) => isImportable(name, formatList),
     failureNote: (error, name) => describeError(t, error) ?? common("TransferUnreadableFile", { 0: name }),
     onEdit,
   })
+  useSeededFiles(target.staged, formatsReady, imports.addStaged)
   const queue = imports.queue
   const notes = useNotesQuery()
   const folders = useNoteFoldersQuery()

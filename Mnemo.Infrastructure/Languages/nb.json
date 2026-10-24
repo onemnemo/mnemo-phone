@@ -34,6 +34,7 @@
     "TransferFormatCaptionMnemo": "Mnemos eget format",
     "ImportCompleteTitle": "Import fullført",
     "ImportFailedTitle": "Import mislyktes",
+    "ImportOpenedFileUnreadable": "Kunne ikke lese filen. Lagre den på enheten og åpne den derfra.",
     "ExportCompleteTitle": "Eksport fullført",
     "ExportFailedTitle": "Eksport mislyktes",
     "ExportSaveDialogTitle": "Lagre eksport som",

@@ -12,12 +12,13 @@ const TransferDialog = lazy(() =>
 
 export function TransferOverlay() {
   const target = useTransfer((state) => state.target)
+  const opened = useTransfer((state) => state.opened)
   const close = useTransfer((state) => state.close)
 
   if (!target) return null
   return (
     <Suspense fallback={<TransferShell />}>
-      <TransferDialog target={target} onClose={close} />
+      <TransferDialog key={opened} target={target} onClose={close} />
     </Suspense>
   )
 }

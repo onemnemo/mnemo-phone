@@ -34,6 +34,7 @@
     "TransferFormatCaptionMnemo": "Das eigene Format von Mnemo",
     "ImportCompleteTitle": "Import abgeschlossen",
     "ImportFailedTitle": "Import fehlgeschlagen",
+    "ImportOpenedFileUnreadable": "Die Datei konnte nicht gelesen werden. Speichere sie auf deinem Gerät und öffne sie von dort.",
     "ExportCompleteTitle": "Export abgeschlossen",
     "ExportFailedTitle": "Export fehlgeschlagen",
     "ExportSaveDialogTitle": "Export speichern unter",

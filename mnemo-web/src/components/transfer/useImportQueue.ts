@@ -5,13 +5,16 @@ import { describeError } from "@/api/error-copy"
 import type { TranslateFn } from "@/i18n/types"
 import { toast } from "@/stores/toast"
 
-import { chunked, dedupeKey, MAX_QUEUED, type PickedFile, type QueuedImport } from "./import-queue"
+import { chunked, dedupeKey, MAX_QUEUED, type PickedFile, type QueuedImport, type StagedFile } from "./import-queue"
 import { importResultNotice, mergeResults, type ImportResultLike } from "./import-result"
+import { discardIncoming } from "./incoming"
 
 const UPLOAD_POOL = 4
 
 export interface ImportQueueOptions<U, Q extends QueuedImport> {
   upload: (file: File) => Promise<U>
+  /** Takes a file the host already holds, in place of uploading one. */
+  adopt?: (stagingId: string) => Promise<U>
   discard: (uploadId: string) => unknown
   toRow: (key: string, upload: U) => Q
   accepts: (fileName: string) => boolean
@@ -39,7 +42,7 @@ export function useImportQueue<U, Q extends QueuedImport>(options: ImportQueueOp
   latest.current = options
   // Uploads are never aborted so a removed row's bytes still get an id to discard.
   const running = useRef(new Set<string>())
-  const waiting = useRef<{ key: string; file: File }[]>([])
+  const waiting = useRef<Waiting[]>([])
   const alive = useRef(true)
   // Rows in a running request are consumed by the host so closing must not discard them.
   const sending = useRef(new Set<string>())
@@ -54,17 +57,20 @@ export function useImportQueue<U, Q extends QueuedImport>(options: ImportQueueOp
 
   const pump = () => {
     while (running.current.size < UPLOAD_POOL && waiting.current.length > 0) {
-      const { key, file } = waiting.current.shift()!
+      const { key, name, file, staged } = waiting.current.shift()!
       running.current.add(key)
-      latest.current
-        .upload(file)
+      const { upload, adopt } = latest.current
+      const sent = staged
+        ? (adopt?.(staged.stagingId) ?? Promise.reject(new Error("This dialog cannot take a staged file.")))
+        : upload(file!)
+      sent
         .then((upload) => {
           const row = latest.current.toRow(key, upload)
           if (alive.current && queueRef.current.some((queued) => queued.key === key)) patch(key, row)
           else if (row.uploadId) latest.current.discard(row.uploadId)
         })
         .catch((error: unknown) => {
-          patch(key, { status: "rejected", notes: [{ text: latest.current.failureNote(error, file.name) }] } as Partial<Q>)
+          patch(key, { status: "rejected", notes: [{ text: latest.current.failureNote(error, name) }] } as Partial<Q>)
         })
         .finally(() => {
           running.current.delete(key)
@@ -78,6 +84,7 @@ export function useImportQueue<U, Q extends QueuedImport>(options: ImportQueueOp
     alive.current = true
     return () => {
       alive.current = false
+      discardStaged(waiting.current)
       waiting.current = []
       for (const row of queueRef.current) {
         if (row.uploadId && !sending.current.has(row.key)) latest.current.discard(row.uploadId)
@@ -85,31 +92,42 @@ export function useImportQueue<U, Q extends QueuedImport>(options: ImportQueueOp
     }
   }, [])
 
-  const add = (picked: readonly PickedFile[]) => {
-    if (!alive.current) return
+  const enqueue = (entries: readonly Entry[]) => {
+    if (!alive.current) {
+      discardStaged(entries)
+      return
+    }
     // Only a folder walk hands over nothing so its notice stands alone.
-    setEmpty(picked.length === 0)
-    if (picked.length === 0) return
+    setEmpty(entries.length === 0)
+    if (entries.length === 0) return
     const seen = new Set(queueRef.current.map((row) => dedupeKey(row.path ?? "", row.name, row.sizeBytes)))
     const turnedAway: string[] = []
     const fresh: Q[] = []
+    const left: Entry[] = []
     let full = false
-    for (const { file, path } of picked) {
-      if (!latest.current.accepts(file.name)) {
-        turnedAway.push(file.name)
+    for (const entry of entries) {
+      const { name, path, sizeBytes } = entry
+      const id = dedupeKey(path, name, sizeBytes)
+      if (full || seen.has(id)) {
+        left.push(entry)
         continue
       }
-      const id = dedupeKey(path, file.name, file.size)
-      if (seen.has(id)) continue
+      if (!latest.current.accepts(name)) {
+        turnedAway.push(name)
+        left.push(entry)
+        continue
+      }
       if (queueRef.current.length + fresh.length >= MAX_QUEUED) {
         full = true
-        break
+        left.push(entry)
+        continue
       }
       seen.add(id)
       const key = crypto.randomUUID()
-      fresh.push({ key, name: file.name, path: path || undefined, sizeBytes: file.size, status: "uploading" } as Q)
-      waiting.current.push({ key, file })
+      fresh.push({ key, name, path: path || undefined, sizeBytes, status: "uploading" } as Q)
+      waiting.current.push({ ...entry, key })
     }
+    discardStaged(left)
     setRefused(turnedAway)
     setOverflow(full)
     if (fresh.length > 0) {
@@ -119,8 +137,15 @@ export function useImportQueue<U, Q extends QueuedImport>(options: ImportQueueOp
     pump()
   }
 
+  const add = (picked: readonly PickedFile[]) =>
+    enqueue(picked.map(({ file, path }) => ({ name: file.name, path, sizeBytes: file.size, file })))
+
+  const addStaged = (staged: readonly StagedFile[]) =>
+    enqueue(staged.map((file) => ({ name: file.name, path: "", sizeBytes: file.sizeBytes, staged: file })))
+
   const remove = (key: string) => {
     const row = queueRef.current.find((queued) => queued.key === key)
+    discardStaged(waiting.current.filter((entry) => entry.key === key))
     waiting.current = waiting.current.filter((entry) => entry.key !== key)
     if (row?.uploadId) latest.current.discard(row.uploadId)
     drop(new Set([key]))
@@ -154,7 +179,22 @@ export function useImportQueue<U, Q extends QueuedImport>(options: ImportQueueOp
     }
   }
 
-  return { queue, refused, overflow, empty, progress, add, remove, importReady }
+  return { queue, refused, overflow, empty, progress, add, addStaged, remove, importReady }
+}
+
+interface Entry {
+  name: string
+  path: string
+  sizeBytes: number
+  file?: File
+  staged?: StagedFile
+}
+
+type Waiting = Entry & { key: string }
+
+// A staged file nothing will adopt goes back to the host now rather than waiting for the sweep.
+function discardStaged(entries: readonly Entry[]): void {
+  for (const entry of entries) if (entry.staged) void discardIncoming(entry.staged.stagingId)
 }
 
 // Says nothing once the dialog has closed.

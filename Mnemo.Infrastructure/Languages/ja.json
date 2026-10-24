@@ -34,6 +34,7 @@
     "TransferFormatCaptionMnemo": "Mnemo の標準形式",
     "ImportCompleteTitle": "インポート完了",
     "ImportFailedTitle": "インポート失敗",
+    "ImportOpenedFileUnreadable": "ファイルを読み取れませんでした。端末に保存してから開いてください。",
     "ExportCompleteTitle": "エクスポート完了",
     "ExportFailedTitle": "エクスポート失敗",
     "ExportSaveDialogTitle": "エクスポートの保存先",

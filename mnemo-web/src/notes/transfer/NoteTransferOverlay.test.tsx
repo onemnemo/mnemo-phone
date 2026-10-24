@@ -78,6 +78,26 @@ vi.mock("./api", () => ({
   uploadNoteTransferFile: api.uploadNoteTransferFile,
 }))
 
+const STAGED_ID = "0123456789abcdef0123456789abcdef"
+
+const incoming = vi.hoisted(() => ({
+  adoptIncoming: vi.fn((stagingId: string) =>
+    Promise.resolve({
+      uploadId: stagingId,
+      fileName: "Shared.mnemo",
+      sizeBytes: 512,
+      formatId: "notes.mnemo",
+      formatName: "Mnemo Package (.mnemo)",
+      canImport: true,
+      noteCount: 1,
+      warnings: [],
+    } satisfies NoteTransferUploadDto),
+  ),
+  discardIncoming: vi.fn(() => Promise.resolve()),
+}))
+
+vi.mock("@/components/transfer/incoming", () => incoming)
+
 const router = vi.hoisted(() => ({ navigate: vi.fn() }))
 
 vi.mock("@/app/router", async (importOriginal) => ({
@@ -378,5 +398,44 @@ describe("the note transfer overlay after an import", () => {
     await importReturning({ ...oneNote, openNoteId: null })
 
     expect(router.navigate).not.toHaveBeenCalled()
+  })
+})
+
+describe("a dialog opened with a staged file", () => {
+  const staged = [{ stagingId: STAGED_ID, name: "Shared.mnemo", sizeBytes: 512 }]
+
+  it("takes it once without uploading, ready to import", async () => {
+    act(() => useNoteTransfer.getState().open({ direction: "import", scope: null, staged }))
+    mount(<NoteTransferOverlay />)
+    await flush()
+
+    expect(incoming.adoptIncoming).toHaveBeenCalledTimes(1)
+    expect(incoming.adoptIncoming).toHaveBeenCalledWith(STAGED_ID, "notes")
+    expect(api.uploadNoteTransferFile).not.toHaveBeenCalled()
+    act(() => confirmButton().click())
+    await flush()
+
+    expect(api.runNoteImport).toHaveBeenCalledWith({
+      uploadIds: [STAGED_ID],
+      conflictPolicy: "KeepBoth",
+      targetFolderId: null,
+    })
+  })
+
+  it("starts fresh on the import side when an export dialog is already open", async () => {
+    act(() => useNoteTransfer.getState().open({ direction: "export", scope: { label: "Cells", noteIds: ["n1"] } }))
+    mount(<NoteTransferOverlay />)
+    await flush()
+    expect(document.body.textContent).not.toContain("Shared.mnemo")
+
+    act(() => useNoteTransfer.getState().open({ direction: "import", scope: null, staged }))
+    await flush()
+
+    expect(document.body.textContent).toContain("Shared.mnemo")
+    expect(incoming.adoptIncoming).toHaveBeenCalledTimes(1)
+    act(() => confirmButton().click())
+    await flush()
+    expect(api.runNoteExport).not.toHaveBeenCalled()
+    expect(api.runNoteImport).toHaveBeenCalledTimes(1)
   })
 })

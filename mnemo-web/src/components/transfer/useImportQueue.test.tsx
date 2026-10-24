@@ -16,15 +16,24 @@ import { announceImport, useImportQueue } from "./useImportQueue"
 
 vi.mock("@/stores/toast", () => ({ toast: { warning: vi.fn(), success: vi.fn() } }))
 
+const incoming = vi.hoisted(() => ({ discardIncoming: vi.fn(() => Promise.resolve()) }))
+vi.mock("./incoming", () => incoming)
+
 type Upload = { uploadId: string; name: string }
 
 let pending: { name: string; resolve: (upload: Upload) => void }[]
 const discard = vi.fn()
+const adopted: string[] = []
 let queue: ReturnType<typeof useImportQueue<Upload, QueuedImport>>
 
 function Harness() {
   queue = useImportQueue<Upload, QueuedImport>({
     upload: (file) => new Promise((resolve) => pending.push({ name: file.name, resolve })),
+    adopt: (stagingId) =>
+      new Promise((resolve) => {
+        adopted.push(stagingId)
+        pending.push({ name: `${stagingId}.md`, resolve })
+      }),
     discard,
     toRow: (key, upload) => ({ key, name: upload.name, sizeBytes: 1, status: "ready", uploadId: upload.uploadId }),
     accepts: (name) => name.endsWith(".md"),
@@ -38,6 +47,7 @@ let root: Root
 
 beforeEach(() => {
   pending = []
+  adopted.length = 0
   vi.clearAllMocks()
   container = document.createElement("div")
   root = createRoot(container)
@@ -195,6 +205,46 @@ describe("useImportQueue", () => {
     expect(outcome.closed).toBe(true)
     expect(announceImport(t, outcome, () => "phrase")).toBe(false)
     expect(toast.success).not.toHaveBeenCalled()
+    root = createRoot(container)
+  })
+})
+
+describe("useImportQueue with staged files", () => {
+  const staged = (stagingId: string, name: string) => [{ stagingId, name, sizeBytes: 1 }]
+
+  it("adopts a staged file in place of uploading it", async () => {
+    act(() => queue.addStaged(staged("s1", "shared.md")))
+
+    expect(adopted).toEqual(["s1"])
+    expect(queue.queue[0]).toMatchObject({ name: "shared.md", status: "uploading" })
+    await settleAll()
+    expect(queue.queue[0]).toMatchObject({ status: "ready", uploadId: "id-s1.md" })
+    expect(incoming.discardIncoming).not.toHaveBeenCalled()
+  })
+
+  it("gives back a staged file it turns away or already holds", () => {
+    act(() => queue.addStaged(staged("s1", "photo.png")))
+    expect(queue.refused).toEqual(["photo.png"])
+    expect(incoming.discardIncoming).toHaveBeenCalledWith("s1")
+
+    act(() => queue.addStaged(staged("s2", "shared.md")))
+    act(() => queue.addStaged(staged("s3", "shared.md")))
+    expect(queue.queue).toHaveLength(1)
+    expect(incoming.discardIncoming).toHaveBeenCalledWith("s3")
+    expect(adopted).toEqual(["s2"])
+  })
+
+  it("gives back staged files still waiting when the dialog closes or the row goes", () => {
+    act(() => queue.add(picked("a.md", "b.md", "c.md", "d.md")))
+    act(() => queue.addStaged([...staged("s1", "one.md"), ...staged("s2", "two.md")]))
+    expect(adopted).toEqual([])
+
+    act(() => queue.remove(queue.queue.find((row) => row.name === "one.md")!.key))
+    expect(incoming.discardIncoming).toHaveBeenCalledWith("s1")
+
+    act(() => root.unmount())
+    expect(incoming.discardIncoming).toHaveBeenCalledWith("s2")
+    expect(incoming.discardIncoming).toHaveBeenCalledTimes(2)
     root = createRoot(container)
   })
 })

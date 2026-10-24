@@ -30,6 +30,13 @@ export interface PickedFile {
   path: string
 }
 
+/** A file the host already holds, such as one another app handed the Android shell. */
+export interface StagedFile {
+  stagingId: string
+  name: string
+  sizeBytes: number
+}
+
 export function dedupeKey(path: string, name: string, sizeBytes: number): string {
   return `${path}\u001F${name}\u001F${String(sizeBytes)}`
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 
-import { act, type ReactNode } from "react"
+import { act, StrictMode, type ReactNode } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -53,8 +53,16 @@ const api = vi.hoisted(() => {
   return {
     runMindmapImport: vi.fn(),
     uploadMindmapTransferFile: vi.fn((file: File) => Promise.resolve(packageUpload(file.name))),
+    adoptIncoming: vi.fn((stagingId: string) =>
+      Promise.resolve({ ...packageUpload("Fresh shared.mnemo"), uploadId: stagingId }),
+    ),
   }
 })
+
+vi.mock("@/components/transfer/incoming", () => ({
+  adoptIncoming: api.adoptIncoming,
+  discardIncoming: vi.fn(() => Promise.resolve()),
+}))
 
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
@@ -245,5 +253,32 @@ describe("the mindmap transfer overlay's post-import warnings", () => {
 
     expect(toast.success).toHaveBeenCalledWith("ImportCompleteTitle", expect.anything())
     expect(toast.warning).not.toHaveBeenCalled()
+  })
+})
+
+describe("the mindmap transfer overlay opened with a staged file", () => {
+  it("takes it once without uploading, ready to import", async () => {
+    const stagingId = "0123456789abcdef0123456789abcdef"
+    act(() =>
+      useMindmapTransfer.getState().open({
+        direction: "import",
+        scope: null,
+        staged: [{ stagingId, name: "Fresh shared.mnemo", sizeBytes: 2048 }],
+      }),
+    )
+    mount(<StrictMode><MindmapTransferOverlay /></StrictMode>)
+    await flush()
+
+    expect(api.adoptIncoming).toHaveBeenCalledTimes(1)
+    expect(api.adoptIncoming).toHaveBeenCalledWith(stagingId, "mindmaps")
+    expect(api.uploadMindmapTransferFile).not.toHaveBeenCalled()
+    act(() => confirmButton().click())
+    await flush()
+
+    expect(api.runMindmapImport).toHaveBeenCalledWith({
+      uploadIds: [stagingId],
+      conflictPolicy: "KeepBoth",
+      targetFolderId: null,
+    })
   })
 })

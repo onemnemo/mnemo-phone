@@ -50,8 +50,16 @@ const api = vi.hoisted(() => {
   return {
     runImport: vi.fn(),
     uploadTransferFile: vi.fn((file: File) => Promise.resolve(packageUpload(file.name))),
+    adoptIncoming: vi.fn((stagingId: string) =>
+      Promise.resolve({ ...packageUpload("fresh-shared.mnemo"), uploadId: stagingId }),
+    ),
   }
 })
+
+vi.mock("@/components/transfer/incoming", () => ({
+  adoptIncoming: api.adoptIncoming,
+  discardIncoming: vi.fn(() => Promise.resolve()),
+}))
 
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
@@ -185,6 +193,32 @@ describe("TransferDialog conflict choice", () => {
       uploadIds: ["upload-fresh.mnemo"],
       conflictPolicy: "KeepBoth",
       targetFolderId: "f-bio",
+    })
+  })
+})
+
+describe("TransferDialog opened with a staged file", () => {
+  it("takes it once without uploading, ready to import", async () => {
+    const stagingId = "0123456789abcdef0123456789abcdef"
+    const target: TransferTarget = {
+      ...importTarget(),
+      staged: [{ stagingId, name: "fresh-shared.mnemo", sizeBytes: 4096 }],
+    }
+    mount(<TransferDialog target={target} onClose={vi.fn()} />)
+    await flush()
+    mount(<TransferDialog target={target} onClose={vi.fn()} />)
+    await flush()
+
+    expect(api.adoptIncoming).toHaveBeenCalledTimes(1)
+    expect(api.adoptIncoming).toHaveBeenCalledWith(stagingId, "flashcards")
+    expect(api.uploadTransferFile).not.toHaveBeenCalled()
+    act(() => confirmButton().click())
+    await flush()
+
+    expect(api.runImport).toHaveBeenCalledWith({
+      uploadIds: [stagingId],
+      conflictPolicy: "KeepBoth",
+      targetFolderId: null,
     })
   })
 })

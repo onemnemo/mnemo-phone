@@ -25,6 +25,8 @@ import { AddButton } from "@/components/transfer/AddButton"
 import { useImportPicker } from "@/components/transfer/useImportPicker"
 import { useDroppedFiles } from "@/components/transfer/useDroppedFiles"
 import { announceImport, useImportQueue } from "@/components/transfer/useImportQueue"
+import { useSeededFiles } from "@/components/transfer/useSeededFiles"
+import { adoptIncoming } from "@/components/transfer/incoming"
 import { useConflictChoice, useExportFormat, useFormatsErrorToast, useItemPhrase, useResetConflict } from "@/components/transfer/useTransferDialog"
 import { useT } from "@/i18n/useT"
 import { invalidateLibrary } from "@/library/keys"
@@ -48,12 +50,13 @@ const MAP_FORMAT_CAPTIONS: Record<string, string> = {
 
 export function MindmapTransferOverlay() {
   const target = useMindmapTransfer((state) => state.target)
+  const opened = useMindmapTransfer((state) => state.opened)
   const close = useMindmapTransfer((state) => state.close)
 
   if (!target) {
     return null
   }
-  return <MindmapTransfer target={target} onClose={close} />
+  return <MindmapTransfer key={opened} target={target} onClose={close} />
 }
 
 function MindmapTransfer({ target, onClose }: { target: MindmapTransferTarget; onClose: () => void }) {
@@ -79,12 +82,14 @@ function MindmapTransfer({ target, onClose }: { target: MindmapTransferTarget; o
 
   const imports = useImportQueue({
     upload: uploadMindmapTransferFile,
+    adopt: (stagingId) => adoptIncoming(stagingId, "mindmaps"),
     discard: discardMindmapUpload,
     toRow: queuedFromUpload,
     accepts: (name) => isImportable(name, formatList),
     failureNote: (error, name) => describeError(t, error) ?? common("TransferUnreadableFile", { 0: name }),
     onEdit,
   })
+  useSeededFiles(target.staged, formatsReady, imports.addStaged)
   const queue = imports.queue
   const collisions = packageCollisions(queue, "mindmaps")
   const colliding = packageCollidingKeys(queue, "mindmaps")

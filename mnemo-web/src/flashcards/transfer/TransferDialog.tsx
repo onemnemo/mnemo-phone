@@ -24,6 +24,8 @@ import { AddButton } from "@/components/transfer/AddButton"
 import { useImportPicker } from "@/components/transfer/useImportPicker"
 import { useDroppedFiles } from "@/components/transfer/useDroppedFiles"
 import { announceImport, useImportQueue } from "@/components/transfer/useImportQueue"
+import { useSeededFiles } from "@/components/transfer/useSeededFiles"
+import { adoptIncoming } from "@/components/transfer/incoming"
 import { useConflictChoice, useExportFormat, useFormatsErrorToast, useItemPhrase, useResetConflict } from "@/components/transfer/useTransferDialog"
 import { useT } from "@/i18n/useT"
 import { invalidateLibrary } from "@/library/keys"
@@ -69,12 +71,14 @@ export function TransferDialog({ target, onClose }: { target: TransferTarget; on
 
   const imports = useImportQueue({
     upload: uploadTransferFile,
+    adopt: (stagingId) => adoptIncoming(stagingId, "flashcards"),
     discard: discardUpload,
     toRow: queuedFromUpload,
     accepts: (name) => isImportable(name, formatList),
     failureNote: (error, name) => describeError(t, error) ?? common("TransferUnreadableFile", { 0: name }),
     onEdit,
   })
+  useSeededFiles(target.staged, formatsReady, imports.addStaged)
   const queue = imports.queue
   const collisions = packageCollisions(queue, "flashcards")
   const colliding = packageCollidingKeys(queue, "flashcards")
