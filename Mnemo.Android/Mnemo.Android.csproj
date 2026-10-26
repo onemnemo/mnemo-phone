@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
-    <ApplicationId>app.mnemo.notes</ApplicationId>
+    <ApplicationId>one.mnemo</ApplicationId>
     <!-- Typst only exists for arm64, and every current tablet is arm64. -->
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
