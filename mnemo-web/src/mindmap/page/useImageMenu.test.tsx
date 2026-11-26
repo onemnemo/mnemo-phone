@@ -17,6 +17,8 @@ import { imageMenuRows, useImageMenu } from "./useImageMenu"
 
 vi.mock("@/i18n/useT", () => ({ useT: () => (_ns: string, key: string) => key }))
 
+import { raiseTouchContextMenu } from "@/lib/android-input"
+
 const platform = vi.hoisted(() => ({ android: false }))
 vi.mock("../../lib/platform", () => ({
   get isAndroid() {
@@ -139,6 +141,14 @@ describe("the menu on a node by touch", () => {
     const event = longPress("n", "pen")
 
     expect(event.defaultPrevented).toBe(true)
+    expect(selected).toEqual(selectOnly("element", "n"))
+    expect(items()).toEqual(["Delete"])
+  })
+
+  it("opens with only Delete for the menu a held finger raises, whatever pointer was last reported", () => {
+    render()
+    act(() => raiseTouchContextMenu(container.querySelector('[data-testid="n"]')!, 10, 10))
+
     expect(selected).toEqual(selectOnly("element", "n"))
     expect(items()).toEqual(["Delete"])
   })

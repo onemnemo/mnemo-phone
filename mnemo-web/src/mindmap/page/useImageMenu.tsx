@@ -12,6 +12,7 @@ import { DropdownMenu } from "radix-ui"
 import { Menu, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
 import { CONTENT_CLASS } from "@/components/ui/menu-styles"
 import { useT } from "@/i18n/useT"
+import { isTouchContextMenu } from "@/lib/android-input"
 import { isAndroid } from "@/lib/platform"
 
 import { cameraSignal } from "../canvas/camera-signal"
@@ -151,7 +152,10 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
         return
       }
       const reported = (event.nativeEvent as Partial<PointerEvent>).pointerType
-      if (reported) {
+      // Android's own menu after a touch is dropped page-wide, and a held finger raises this one.
+      if (isAndroid && isTouchContextMenu(event.nativeEvent)) {
+        lastPointer.current = "touch"
+      } else if (reported) {
         lastPointer.current = reported
       }
       const pointerType = lastPointer.current
