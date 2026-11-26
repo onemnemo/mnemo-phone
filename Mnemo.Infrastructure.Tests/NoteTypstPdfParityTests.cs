@@ -60,6 +60,13 @@ public sealed class NoteTypstPdfParityTests
     }
 
     [Fact]
+    public void Android_borrows_its_system_emoji_font()
+    {
+        Assert.Equal(["/system/fonts/NotoColorEmoji.ttf"], NoteTypstEmojiFont.Candidates(android: true));
+        Assert.DoesNotContain("/system/fonts/NotoColorEmoji.ttf", NoteTypstEmojiFont.Candidates(android: false));
+    }
+
+    [Fact]
     public void The_font_is_copied_once_and_reused()
     {
         var root = Path.Combine(Path.GetTempPath(), "mnemo-emoji-" + Guid.NewGuid().ToString("N"));

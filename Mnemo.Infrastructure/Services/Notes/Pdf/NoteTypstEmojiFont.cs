@@ -13,8 +13,22 @@ public static class NoteTypstEmojiFont
 
     internal static string? SystemFontPath()
     {
+        foreach (var candidate in Candidates(OperatingSystem.IsAndroid()))
+        {
+            if (candidate.Length > 0 && File.Exists(candidate))
+                return candidate;
+        }
+        return null;
+    }
+
+    /// <summary>Where each system keeps its colour emoji font, most likely first.</summary>
+    internal static string[] Candidates(bool android)
+    {
+        if (android)
+            return ["/system/fonts/NotoColorEmoji.ttf"];
+
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        string[] candidates =
+        return
         [
             Path.Combine(windows, "Fonts", "seguiemj.ttf"),
             "/System/Library/Fonts/Apple Color Emoji.ttc",
@@ -23,12 +37,6 @@ public static class NoteTypstEmojiFont
             "/usr/share/fonts/google-noto-emoji/NotoColorEmoji.ttf",
             "/usr/share/fonts/google-noto-color-emoji-fonts/Noto-COLRv1.ttf",
         ];
-        foreach (var candidate in candidates)
-        {
-            if (candidate.Length > 0 && File.Exists(candidate))
-                return candidate;
-        }
-        return null;
     }
 
     // Typst reads font folders rather than files. The font is copied into one.
