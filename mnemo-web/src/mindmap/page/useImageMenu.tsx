@@ -92,6 +92,7 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
   const t = useT()
   const [open, setOpen] = useState<{ id: string; box: Box; fromPill: boolean; ids?: readonly string[] } | null>(null)
   const openedAt = useRef(0)
+  const lastOpen = useRef<{ id: string; box: Box; fromPill: boolean; ids?: readonly string[] } | null>(null)
   // What kind of pointer pressed last, since a long press's context menu does not always say.
   const lastPointer = useRef("mouse")
   const latest = useRef(scene)
@@ -219,11 +220,15 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
     }
   }, [openId, scene])
 
-  const element = openId ? scene?.elements.find((candidate) => candidate.id === openId) : null
+  // On Android the menu closes with an animation, and it has to keep the rows it opened with until it is gone.
+  if (open) lastOpen.current = open
+  const drawn = open ?? (isAndroid ? lastOpen.current : null)
+  const drawnId = drawn?.id ?? null
+  const element = drawnId ? scene?.elements.find((candidate) => candidate.id === drawnId) : null
   const rows =
     element && element.kind !== "image"
       ? elementMenuRows(
-          add !== undefined && element.kind === "node" && (open?.ids === undefined || open.ids.length === 1),
+          add !== undefined && element.kind === "node" && (drawn?.ids === undefined || drawn.ids.length === 1),
         )
       : imageMenuRows(element !== null && element !== undefined && !isImageSlot(element))
 
@@ -246,7 +251,7 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
     void runImageAction({ editor, scene: () => latest.current, t }, id, action.id)
   }
 
-  const box = open?.box ?? { left: 0, top: 0, width: 0, height: 0 }
+  const box = drawn?.box ?? { left: 0, top: 0, width: 0, height: 0 }
   const menu = (
     <Menu open={open !== null} onOpenChange={(next) => (next ? undefined : setOpen(null))}>
       <MenuTrigger asChild>
@@ -255,7 +260,7 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           side="bottom"
-          align={open?.fromPill ? "end" : "start"}
+          align={drawn?.fromPill ? "end" : "start"}
           sideOffset={6}
           collisionPadding={8}
           aria-label={t("Mindmap", "ImageOptions")}
