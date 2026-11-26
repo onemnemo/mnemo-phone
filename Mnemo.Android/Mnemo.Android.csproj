@@ -113,13 +113,17 @@
   <PropertyGroup>
     <TypstNativeLib>$(MSBuildProjectDirectory)/obj/typst/arm64-v8a/libtypst.so</TypstNativeLib>
   </PropertyGroup>
-  <ItemGroup Condition="Exists('$(TypstAndroidBinary)')">
+  <!-- A library already staged there is taken as is when no restored binary replaces it. -->
+  <ItemGroup Condition="Exists('$(TypstAndroidBinary)') Or Exists('$(TypstNativeLib)')">
     <AndroidNativeLibrary Include="$(TypstNativeLib)" Abi="arm64-v8a" />
   </ItemGroup>
   <Target Name="StageTypstNativeLib" BeforeTargets="PrepareForBuild" Condition="Exists('$(TypstAndroidBinary)')">
     <Copy SourceFiles="$(TypstAndroidBinary)" DestinationFiles="$(TypstNativeLib)" SkipUnchangedFiles="true" />
   </Target>
-  <Target Name="WarnNoTypst" BeforeTargets="Build" Condition="!Exists('$(TypstAndroidBinary)')">
+  <Target Name="NoteStagedTypst" BeforeTargets="Build" Condition="!Exists('$(TypstAndroidBinary)') And Exists('$(TypstNativeLib)')">
+    <Message Importance="low" Text="No Typst binary at $(TypstAndroidBinary). Packing the staged $(TypstNativeLib) as is." />
+  </Target>
+  <Target Name="WarnNoTypst" BeforeTargets="Build" Condition="!Exists('$(TypstAndroidBinary)') And !Exists('$(TypstNativeLib)')">
     <Warning Text="No Typst binary at $(TypstAndroidBinary). Run scripts/restore-typst -Rid android-arm64, or PDF export is unavailable." />
   </Target>
 </Project>
