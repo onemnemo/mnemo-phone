@@ -12,6 +12,7 @@ import { createDocumentMapper } from '../mapper/document';
 import { createEditorSchema } from '../schema';
 import { block, span } from '../mapper/fixtures';
 import { formattingToolbarPlugin } from './formatting-toolbar';
+import { raiseTouchContextMenu } from '../../../lib/android-input';
 
 vi.mock('../../../lib/platform', () => ({ isAndroid: true }));
 
@@ -158,6 +159,45 @@ describe('a double tap on Android', () => {
     });
     // The settle, then the close debounce.
     vi.advanceTimersByTime(400);
+
+    expect(isShown()).toBe(false);
+    view.destroy();
+  });
+});
+
+describe('a long press on Android', () => {
+  it('leaves the screen to the menu it opened while the word it selected settles', () => {
+    const view = mount('hello world');
+    const target = textNode(view).parentElement ?? view.dom;
+    target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true }));
+    raiseTouchContextMenu(target, 10, 10);
+    const menu = document.createElement('div');
+    menu.setAttribute('role', 'menu');
+    document.body.appendChild(menu);
+    selectWordInDom(view, 0, 5);
+    target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', isPrimary: true }));
+    vi.advanceTimersByTime(200);
+
+    expect(view.state.selection.empty).toBe(false);
+    expect(isShown()).toBe(false);
+
+    menu.remove();
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 7, 12)));
+    document.dispatchEvent(new Event('selectionchange'));
+    vi.advanceTimersByTime(200);
+    expect(isShown()).toBe(true);
+    view.destroy();
+  });
+
+  it('hides a toolbar that was already up when the menu opens', () => {
+    const view = mount('hello world');
+    tap(view, 'touch');
+    tap(view, 'touch', () => selectWordInDom(view, 0, 5));
+    vi.advanceTimersByTime(200);
+    expect(isShown()).toBe(true);
+
+    raiseTouchContextMenu(textNode(view).parentElement ?? view.dom, 10, 10);
+    vi.advanceTimersByTime(200);
 
     expect(isShown()).toBe(false);
     view.destroy();

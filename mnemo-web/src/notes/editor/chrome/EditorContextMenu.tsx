@@ -20,6 +20,8 @@ import {
 } from '@/components/ui/context-menu';
 import type { TranslateFn } from '@/i18n/types';
 import { useT } from '@/i18n/useT';
+import { isTouchContextMenu } from '@/lib/android-input';
+import { isAndroid } from '@/lib/platform';
 
 import { issueAtSelection, markUnder, type ProofingActions } from '../../proofing/proofing-actions';
 import type { LocatedIssue } from '../../proofing/proofing-plugin';
@@ -149,6 +151,8 @@ export function EditorContextMenu({
   const [snapshot, setSnapshot] = useState<MenuSnapshot | null>(null);
   // A keyboard request has no press to read.
   const pressed = useRef(false);
+  // A finger's press on a picture, kept for the menu a long press raises after it.
+  const touchPress = useRef<ImagePress | null>(null);
   const byKeyboard = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -164,6 +168,7 @@ export function EditorContextMenu({
   const onPointerDown = (event: ReactPointerEvent) => {
     // Taken on every press. A stale press from a left click then cannot answer for a later right click.
     const press = takeImagePress();
+    touchPress.current = isAndroid && event.pointerType !== 'mouse' ? press : null;
     pressed.current = event.button === 2;
     if (!pressed.current) return;
     const marked = proofing && view ? (markUnder(view, event.target)?.located ?? null) : null;
@@ -171,6 +176,17 @@ export function EditorContextMenu({
   };
 
   const onContextMenu = (event: ReactMouseEvent) => {
+    // A held finger or a tap on a marked word asks about what is under it, as a right click does.
+    if (isAndroid && isTouchContextMenu(event.nativeEvent)) {
+      pressed.current = false;
+      byKeyboard.current = false;
+      const marked = proofing && view ? (markUnder(view, event.target)?.located ?? null) : null;
+      const offer = snapshotFor({ left: event.clientX, top: event.clientY }, touchPress.current, marked);
+      touchPress.current = null;
+      setSnapshot(offer);
+      if (offer === null) event.preventDefault();
+      return;
+    }
     const fromPress = pressed.current;
     pressed.current = false;
     byKeyboard.current = !fromPress;

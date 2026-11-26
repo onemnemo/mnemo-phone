@@ -19,6 +19,7 @@ import { placePopover, placeToolbar, type Rect } from '../floating/position';
 import { anchorInContainer, scrollContainerOf } from '../floating/scroll-container';
 import { createRovingFocus } from '../floating/roving-focus';
 import { openTransientFocus, type TransientFocusScope } from '../focus';
+import { isTouchContextMenu } from '../../../lib/android-input';
 import { isAndroid } from '../../../lib/platform';
 import { createLinkPopover } from './link-popover';
 import { linkPopoverFor, registerLinkPopover, unregisterLinkPopover } from './link-popover-registry';
@@ -401,7 +402,8 @@ export function formattingToolbarPlugin(options: FormattingToolbarOptions = {}):
       function sync(view: EditorView, moved: boolean): void {
         // Nothing shows during a drag since the bubble would follow the pointer.
         if (selecting) return;
-        if (dismissed) {
+        // On Android a long press that opens a menu also selects the word, and the menu has the screen.
+        if (dismissed || (isAndroid && document.querySelector('[role="menu"]'))) {
           hide();
           return;
         }
@@ -526,11 +528,18 @@ export function formattingToolbarPlugin(options: FormattingToolbarOptions = {}):
         if (touchTimer !== null) clearTimeout(touchTimer);
         touchTimer = setTimeout(settle, TOUCH_SETTLE_MS);
       }
+      function onTouchMenu(event: Event): void {
+        if (!isTouchContextMenu(event) || !editorView.dom.contains(event.target as Node | null)) return;
+        dismissed = true;
+        dismissedAt = editorView.state.selection;
+        hide();
+      }
       if (isAndroid) {
         document.addEventListener('pointerdown', onDocumentPointerDown, true);
         document.addEventListener('pointerup', onDocumentPointerUp, true);
         document.addEventListener('pointercancel', onDocumentPointerUp, true);
         document.addEventListener('selectionchange', scheduleSettle);
+        window.addEventListener('contextmenu', onTouchMenu);
       } else {
         document.addEventListener('mouseup', onDocumentMouseUp, true);
       }
@@ -600,6 +609,7 @@ export function formattingToolbarPlugin(options: FormattingToolbarOptions = {}):
           document.removeEventListener('pointercancel', onDocumentPointerUp, true);
           document.removeEventListener('pointerdown', onDocumentPointerDown, true);
           document.removeEventListener('selectionchange', scheduleSettle);
+          window.removeEventListener('contextmenu', onTouchMenu);
           if (touchTimer !== null) clearTimeout(touchTimer);
           focusEntries.delete(editorView);
           unregisterLinkPopover(editorView);

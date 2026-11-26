@@ -5,9 +5,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EditorView } from 'prosemirror-view';
 
+import { isAndroid } from '@/lib/platform';
 import { useSettingValue } from '@/settings/store';
 import type { BlockRegistry } from '../editor/registry/build';
 import { installMenuTrigger } from './menu-trigger';
+import { installTapTrigger } from './tap-trigger';
 import { createProofingActions, type ProofingActions } from './proofing-actions';
 import { dispatchProofing, subscribeProofing } from './proofing-plugin';
 import { createProofingScheduler, type ProofingSchedule, type ProofingScheduler } from './scheduler';
@@ -130,6 +132,11 @@ export function useProofing(options: UseProofingOptions): ProofingSurface {
   useEffect(() => {
     if (!view || !active) return;
     return installMenuTrigger(view);
+  }, [view, active]);
+
+  useEffect(() => {
+    if (!view || !active || !isAndroid) return;
+    return installTapTrigger(view);
   }, [view, active]);
 
   const language = effectiveLanguages(status)[0];

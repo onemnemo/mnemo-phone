@@ -16,6 +16,14 @@ import { block, span } from '../mapper/fixtures';
 import { resolveServices, toNodeViews } from '../view/nodeviews';
 import { EditorContextMenu } from './EditorContextMenu';
 import { recordImagePress, takeImagePress } from './image-press';
+import { raiseTouchContextMenu } from '@/lib/android-input';
+
+const platform = vi.hoisted(() => ({ android: false }));
+vi.mock('@/lib/platform', () => ({
+  get isAndroid() {
+    return platform.android;
+  },
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -515,5 +523,27 @@ describe('EditorContextMenu', () => {
     const text = rightClick(mounted.surface);
     expect(text).toContain('MoveUp');
     expect(text).not.toContain('ImageCropReposition');
+  });
+});
+
+describe('the menu a held finger raises on Android', () => {
+  afterEach(() => {
+    platform.android = false;
+  });
+
+  it('leads with the marked word under the finger, as a right click does', async () => {
+    platform.android = true;
+    allowPaste();
+    const mounted = mount(null, 0, fakeActions(['proses']));
+    const mark = mounted.markWord('prose');
+
+    act(() => {
+      mark.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
+      raiseTouchContextMenu(mark, 10, 10);
+    });
+    await act(() => Promise.resolve());
+
+    expect(labels()[0]).toBe('proses');
+    expect(labels()).toContain('ProofingAddToDictionary');
   });
 });
