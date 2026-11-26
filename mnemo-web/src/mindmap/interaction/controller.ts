@@ -209,6 +209,8 @@ export function installInteraction(
   }
 
   let gesture: Gesture = { kind: "none" }
+  // A finger on empty canvas is the runtime's pan, so whether it was a tap is only known on the lift.
+  let touchTap: { pointerId: number; x: number; y: number } | null = null
 
   const elementAt = (target: EventTarget | null): string | null =>
     (target as HTMLElement | null)?.closest?.<HTMLElement>(".mm-node")?.dataset.mmId ?? null
@@ -289,6 +291,7 @@ export function installInteraction(
       !elementId &&
       !edgeAt(startCanvas)
     ) {
+      touchTap = tool === "select" ? { pointerId: event.pointerId, x: event.clientX, y: event.clientY } : null
       return
     }
 
@@ -557,6 +560,17 @@ export function installInteraction(
   }
 
   const onPointerUp = (event: PointerEvent): void => {
+    const tap = touchTap
+    touchTap = null
+    if (
+      tap &&
+      tap.pointerId === event.pointerId &&
+      Math.abs(event.clientX - tap.x) + Math.abs(event.clientY - tap.y) <= WOBBLE_THRESHOLD.touch
+    ) {
+      // A tap that never became a pan clears the selection, as a click on empty canvas does.
+      handlers.setSelection(EMPTY_SELECTION)
+      return
+    }
     if (gesture.kind === "none" || event.pointerId !== gesture.pointerId) {
       return
     }
@@ -692,6 +706,7 @@ export function installInteraction(
   }
 
   const onPointerCancel = (event: PointerEvent): void => {
+    touchTap = null
     if (gesture.kind === "none" || event.pointerId !== gesture.pointerId) {
       return
     }

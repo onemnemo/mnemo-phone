@@ -472,6 +472,34 @@ describe("installInteraction", () => {
     h.uninstall()
   })
 
+  it("clears the selection on a finger tap on empty canvas on Android", () => {
+    platform.android = true
+    const h = harness()
+    h.press("a", { x: 210, y: -50 }, { pointerType: "touch" })
+    h.release({ x: 210, y: -50 }, { pointerType: "touch" })
+    expect([...h.selection().elements]).toEqual(["a"])
+
+    h.press(null, { x: 700, y: 500 }, { pointerType: "touch" })
+    expect([...h.selection().elements]).toEqual(["a"])
+    h.release({ x: 703, y: 504 }, { pointerType: "touch" })
+
+    expect(h.selection().elements.size).toBe(0)
+    h.uninstall()
+  })
+
+  it("keeps the selection when a finger pans the map on Android", () => {
+    platform.android = true
+    const h = harness()
+    h.press("a", { x: 210, y: -50 }, { pointerType: "touch" })
+    h.release({ x: 210, y: -50 }, { pointerType: "touch" })
+    h.press(null, { x: 700, y: 500 }, { pointerType: "touch" })
+    h.move({ x: 780, y: 560 }, { pointerType: "touch" })
+    h.release({ x: 780, y: 560 }, { pointerType: "touch" })
+
+    expect([...h.selection().elements]).toEqual(["a"])
+    h.uninstall()
+  })
+
   it("clears the selection on a press that lands on nothing", () => {
     const h = harness()
     h.press("a", { x: 210, y: -50 })
