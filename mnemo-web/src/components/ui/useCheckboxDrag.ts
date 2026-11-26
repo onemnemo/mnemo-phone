@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react"
 
+import { isTouchContextMenu } from "@/lib/android-input"
 import { restoreTextSelection, suppressTextSelection } from "@/lib/dnd/drag-select"
 
 /** Edge band in px. */
@@ -117,6 +118,12 @@ export function useCheckboxDrag(
   const onPointerUp = useCallback((event: PointerEvent) => {
     if (event.pointerId === drag.current?.pointerId) stop.current(false)
   }, [])
+  // A finger that rests in the column before it moves is still selecting, not asking for a menu.
+  const onTouchMenu = useCallback((event: Event) => {
+    if (!isTouchContextMenu(event)) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }, [])
   const onKeyDown = useCallback((event: KeyboardEvent) => {
     if (event.key !== "Escape" || !drag.current) return
     event.preventDefault()
@@ -131,6 +138,7 @@ export function useCheckboxDrag(
     window.removeEventListener("pointerup", onPointerUp)
     window.removeEventListener("pointercancel", onPointerUp)
     window.removeEventListener("keydown", onKeyDown, true)
+    window.removeEventListener("contextmenu", onTouchMenu, true)
     restoreTextSelection()
     if (!current) return
     cancelAnimationFrame(current.frame)
@@ -192,8 +200,9 @@ export function useCheckboxDrag(
       window.addEventListener("pointerup", onPointerUp)
       window.addEventListener("pointercancel", onPointerUp)
       window.addEventListener("keydown", onKeyDown, true)
+      window.addEventListener("contextmenu", onTouchMenu, true)
       drag.current.frame = requestAnimationFrame(autoScroll)
     },
-    [autoScroll, idAttribute, onKeyDown, onPointerMove, onPointerUp],
+    [autoScroll, idAttribute, onKeyDown, onPointerMove, onPointerUp, onTouchMenu],
   )
 }

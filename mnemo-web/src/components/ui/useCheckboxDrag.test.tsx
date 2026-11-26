@@ -4,6 +4,7 @@ import { act, useState } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, expect, it } from "vitest"
 
+import { raiseTouchContextMenu } from "@/lib/android-input"
 import { DRAGGING_CLASS } from "@/lib/dnd/drag-select"
 
 import { useCheckboxDrag } from "./useCheckboxDrag"
@@ -233,4 +234,18 @@ it("turns text selection off for the drag through the shared body class and back
   expect(document.body.style.userSelect).toBe("")
   release()
   expect(document.body.classList.contains(DRAGGING_CLASS)).toBe(false)
+})
+
+it("keeps a menu raised by a resting finger from interrupting the drag", () => {
+  act(() => root.render(<Rows initial={[]} />))
+  const menus: Event[] = []
+  container.addEventListener("contextmenu", (event) => menus.push(event))
+  press(0, { pointerType: "touch" })
+  const box = container.querySelectorAll("[data-row-check] button")[0]
+  act(() => raiseTouchContextMenu(box, 0, 0))
+  moveTo(2)
+  release()
+
+  expect(menus).toHaveLength(0)
+  expect(sorted()).toEqual(["a", "b", "c"])
 })

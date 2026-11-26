@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { isAndroid } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 
 export const STRIP_HOVER = "group-hover/strip:shadow-[inset_0_0_0_1.5px_var(--ink-2)]"
@@ -22,7 +23,8 @@ export function SelectStrip({
         onToggle()
       }}
       onDoubleClick={(event) => event.stopPropagation()}
-      className={cn("group/strip grid cursor-pointer place-items-center self-stretch", className)}
+      // A finger dragging down the column selects rows rather than scrolling the list.
+      className={cn("group/strip grid cursor-pointer place-items-center self-stretch", isAndroid && "touch-none", className)}
     >
       {children}
     </span>
