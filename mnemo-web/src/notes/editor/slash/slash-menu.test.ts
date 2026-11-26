@@ -2,7 +2,7 @@
 
 // jsdom measures everything as zero so placement is tested in floating/position.test.ts.
 
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type { Node as PMNode } from 'prosemirror-model';
@@ -13,6 +13,13 @@ import type { Block } from '../../model/types';
 import { editorHistory } from '../history';
 import { undo } from '../history';
 import { slashMenuPlugin } from './slash-menu';
+
+const platform = vi.hoisted(() => ({ android: false }));
+vi.mock('../../../lib/platform', () => ({
+  get isAndroid() {
+    return platform.android;
+  },
+}));
 
 const { schema, registry } = createEditorSchema();
 const mapper = createDocumentMapper(schema, registry);
@@ -774,5 +781,53 @@ describe('the pointer and the highlight', () => {
     press(view, 'Enter');
     expect(firstBlock(view).type.name).toBe('heading');
     expect(firstBlock(view).attrs.level).toBe(2);
+  });
+});
+
+/** An input method that writes every word as a composition, which is how Android keyboards type. */
+describe('a query typed through an input method', () => {
+  afterEach(() => {
+    platform.android = false;
+    vi.useRealTimers();
+  });
+
+  function composingAfterSlash(): { view: EditorView; setComposing: (on: boolean) => void } {
+    const view = mount([block('Text', [span('')])]);
+    caretAtStart(view);
+    type(view, '/');
+    let composing = false;
+    Object.defineProperty(view, 'composing', { get: () => composing, configurable: true });
+    const setComposing = (on: boolean) => {
+      composing = on;
+    };
+    setComposing(true);
+    type(view, 'quo');
+    return { view, setComposing };
+  }
+
+  it('keeps the menu up and filtered on Android', () => {
+    platform.android = true;
+    composingAfterSlash();
+    expect(isOpen()).toBe(true);
+    expect(rowLabels()).toEqual(['Quote']);
+  });
+
+  it('waits for the keyboard to commit the word before a pick on Android', () => {
+    platform.android = true;
+    vi.useFakeTimers();
+    const { view, setComposing } = composingAfterSlash();
+    view.dom.addEventListener('blur', () => setComposing(false));
+    view.dom.focus();
+
+    rows()[0].dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    expect(firstBlock(view).type.name).not.toBe('quote');
+    vi.runAllTimers();
+
+    expect(firstBlock(view).type.name).toBe('quote');
+  });
+
+  it('stays closed mid-composition on desktop', () => {
+    composingAfterSlash();
+    expect(isOpen()).toBe(false);
   });
 });

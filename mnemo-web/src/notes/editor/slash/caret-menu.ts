@@ -7,6 +7,7 @@ import { placeMenu, type Rect } from '../floating/position';
 import { anchorInContainer, scrollContainerOf } from '../floating/scroll-container';
 import { readToken, type TokenReader, type TriggerToken } from './caret-token';
 import { createMenuView, type MenuRow } from './menu-view';
+import { isAndroid } from '../../../lib/platform';
 
 export interface CaretTrigger {
   readonly pos: number;
@@ -110,6 +111,17 @@ function createController<Row extends MenuRow>(view: EditorView, spec: CaretMenu
   function pick(at: number): void {
     const row = rows[at];
     if (!row) return;
+    if (isAndroid && view.composing) {
+      // The keyboard still owns the word it is writing. Taking the focus away makes it commit the
+      // word, and the pick then runs against the text it committed.
+      view.dom.blur();
+      setTimeout(() => {
+        view.focus();
+        const next = rows.findIndex((candidate) => candidate.key === row.key);
+        if (next >= 0 && !view.composing) pick(next);
+      }, 0);
+      return;
+    }
     const trigger = spec.key.getState(view.state);
     const token = trigger ? readToken(view.state, spec.reader, trigger.pos) : null;
     if (!token) return;
@@ -171,7 +183,8 @@ function createController<Row extends MenuRow>(view: EditorView, spec: CaretMenu
       const trigger = spec.key.getState(view.state);
       const token = trigger ? readToken(view.state, spec.reader, trigger.pos) : null;
       // Nothing opens during composition because a pick would replace text the input method owns.
-      if (!token || view.composing) {
+      // An Android keyboard composes every word, so there the menu follows it and a pick waits for the commit.
+      if (!token || (view.composing && !isAndroid)) {
         close();
         return;
       }
