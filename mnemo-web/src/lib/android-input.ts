@@ -104,6 +104,9 @@ export const TOUCH_MENU_MS = 500
 /** Travel, in px, that turns a pending long press into a scroll or a drag instead. */
 const TOUCH_MENU_SLOP = 8
 
+/** How long after the lift a held menu still ignores the window losing focus. */
+const HELD_MENU_GRACE_MS = 400
+
 const touchMenus = new WeakSet<Event>()
 
 /** True for a context menu raised by a held finger or pen rather than by a mouse or a key. */
@@ -124,6 +127,9 @@ export function raiseTouchContextMenu(target: Element, x: number, y: number): vo
 function installTouchContextMenu(): void {
   let lastInput: "touch" | "other" = "other"
   let hold: { pointerId: number; x: number; y: number; target: Element; timer: ReturnType<typeof setTimeout> } | null = null
+  // Android's own long press lands after ours and moves the focus out of the menu, and a menu closes on that.
+  let menuHeld = false
+  let release: ReturnType<typeof setTimeout> | undefined
 
   const cancel = () => {
     if (hold) clearTimeout(hold.timer)
@@ -134,6 +140,8 @@ function installTouchContextMenu(): void {
     "pointerdown",
     (event) => {
       cancel()
+      clearTimeout(release)
+      menuHeld = false
       // A pen's barrel button is a right click, and keeps the system's menu.
       lastInput = event.pointerType !== "mouse" && event.button === 0 ? "touch" : "other"
       if (lastInput !== "touch" || !event.isPrimary || !(event.target instanceof Element)) return
@@ -141,6 +149,7 @@ function installTouchContextMenu(): void {
       const target = event.target
       const timer = setTimeout(() => {
         hold = null
+        menuHeld = true
         raiseTouchContextMenu(target.isConnected ? target : (document.elementFromPoint(x, y) ?? document.body), x, y)
       }, TOUCH_MENU_MS)
       hold = { pointerId, x, y, target, timer }
@@ -154,8 +163,37 @@ function installTouchContextMenu(): void {
     },
     true,
   )
-  window.addEventListener("pointerup", cancel, true)
-  window.addEventListener("pointercancel", cancel, true)
+  const lift = () => {
+    cancel()
+    if (!menuHeld) return
+    clearTimeout(release)
+    release = setTimeout(() => {
+      menuHeld = false
+    }, HELD_MENU_GRACE_MS)
+  }
+  window.addEventListener("pointerup", lift, true)
+  window.addEventListener("pointercancel", lift, true)
+  window.addEventListener(
+    "blur",
+    (event) => {
+      if (menuHeld && !(event.target instanceof Element)) event.stopImmediatePropagation()
+    },
+    true,
+  )
+  window.addEventListener(
+    "dismissableLayer.focusOutside",
+    (event) => {
+      if (!menuHeld) return
+      event.preventDefault()
+      const left = (event as CustomEvent<{ originalEvent?: FocusEvent }>).detail?.originalEvent?.relatedTarget
+      if (!(left instanceof HTMLElement)) return
+      // Only into a menu that is still up: a row that already ran may have opened a field to type in.
+      setTimeout(() => {
+        if (menuHeld && left.isConnected && left.closest('[role="menu"]')) left.focus({ preventScroll: true })
+      }, 0)
+    },
+    true,
+  )
   window.addEventListener("scroll", cancel, true)
   window.addEventListener(
     "keydown",

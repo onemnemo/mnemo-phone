@@ -86,6 +86,71 @@ describe("the context menu on Android", () => {
     expect(raised).toHaveLength(0)
   })
 
+  it("keeps the menu a held finger raised through the window losing focus, until just after the lift", () => {
+    const blurs: Event[] = []
+    const onBlur = (event: Event) => blurs.push(event)
+    window.addEventListener("blur", onBlur)
+    touch("pointerdown")
+    window.dispatchEvent(new Event("blur"))
+    expect(blurs).toHaveLength(1)
+
+    touch("pointerup")
+    touch("pointerdown")
+    vi.advanceTimersByTime(TOUCH_MENU_MS)
+    window.dispatchEvent(new Event("blur"))
+    touch("pointerup")
+    vi.advanceTimersByTime(100)
+    window.dispatchEvent(new Event("blur"))
+    expect(blurs).toHaveLength(1)
+
+    vi.advanceTimersByTime(400)
+    window.dispatchEvent(new Event("blur"))
+    expect(blurs).toHaveLength(2)
+    window.removeEventListener("blur", onBlur)
+  })
+
+  it("lets a focused element's own blur through while the menu is held", () => {
+    const field = document.createElement("input")
+    document.body.append(field)
+    field.focus()
+    const onBlur = vi.fn()
+    field.addEventListener("blur", onBlur)
+    touch("pointerdown")
+    vi.advanceTimersByTime(TOUCH_MENU_MS)
+    field.blur()
+    expect(onBlur).toHaveBeenCalledTimes(1)
+    field.remove()
+  })
+
+  it("keeps a menu a held finger or pen raised open when the system moves the focus out of it", () => {
+    const menu = document.createElement("div")
+    menu.setAttribute("role", "menu")
+    const item = document.createElement("button")
+    menu.append(item)
+    const outside = document.createElement("button")
+    document.body.append(menu, outside)
+    const focusOutside = () => {
+      const original = new FocusEvent("focusin", { relatedTarget: item })
+      const event = new CustomEvent("dismissableLayer.focusOutside", { bubbles: false, cancelable: true, detail: { originalEvent: original } })
+      outside.dispatchEvent(event)
+      return event
+    }
+
+    for (const pointerType of ["touch", "pen"]) {
+      fire(document.body, "pointerdown", { pointerType, pointerId: 1, isPrimary: true, button: 0, clientX: 10, clientY: 10 })
+      vi.advanceTimersByTime(TOUCH_MENU_MS)
+      outside.focus()
+      expect(focusOutside().defaultPrevented).toBe(true)
+      vi.advanceTimersByTime(0)
+      expect(document.activeElement).toBe(item)
+      fire(document.body, "pointerup", { pointerType, pointerId: 1 })
+      vi.advanceTimersByTime(500)
+      expect(focusOutside().defaultPrevented).toBe(false)
+    }
+    menu.remove()
+    outside.remove()
+  })
+
   it("keeps a mouse right click right after a tap", () => {
     touch("pointerdown")
     touch("pointerup")
