@@ -3,6 +3,7 @@ import type { RefObject } from "react"
 
 import { restoreTextSelection, suppressTextSelection } from "./drag-select"
 import { holdPress, LONG_PRESS_SLOP } from "./touch-hold"
+import { isTouchContextMenu } from "../android-input"
 import { isAndroid } from "../platform"
 
 // Nothing domain-specific belongs in this file.
@@ -353,6 +354,11 @@ export function usePointerDrag<THandle, TTarget, TPlan>(
 
       // Blocks the context menu during a drag because it would cover the ghost.
       const onContextMenu = (menuEvent: Event) => {
+        // A finger held still asked for the menu, so the press stops being a drag in waiting.
+        if (touch && !active.current && isTouchContextMenu(menuEvent)) {
+          finish()
+          return
+        }
         if (active.current || (touch && pressed.current)) menuEvent.preventDefault()
       }
 

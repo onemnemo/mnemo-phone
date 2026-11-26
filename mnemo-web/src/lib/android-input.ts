@@ -1,4 +1,3 @@
-import { LONG_PRESS_MS } from "./dnd/touch-hold"
 import { isAndroid } from "./platform"
 
 const PEN_SCROLL_SLOP = 6
@@ -99,21 +98,76 @@ function installPenHandwriting(): void {
   document.addEventListener("pointermove", onHover, true)
 }
 
-// Android fires contextmenu on the second tap of a double tap. Only a press held this long is a long press.
+/** How long a still finger or pen rests before it asks for the context menu. */
+export const TOUCH_MENU_MS = 500
+
+/** Travel, in px, that turns a pending long press into a scroll or a drag instead. */
+const TOUCH_MENU_SLOP = 8
+
+const touchMenus = new WeakSet<Event>()
+
+/** True for a context menu raised by a held finger or pen rather than by a mouse or a key. */
+export function isTouchContextMenu(event: Event): boolean {
+  return touchMenus.has(event)
+}
+
+/** Raises the context menu a long press stands for, at a point, on whatever is there. */
+export function raiseTouchContextMenu(target: Element, x: number, y: number): void {
+  const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 2 })
+  touchMenus.add(event)
+  target.dispatchEvent(event)
+}
+
+// Android raises contextmenu after a touch on its own terms (on the second tap of a double tap, after a
+// selection, on a long press) and the event does not say a finger was behind it. So after a touch or pen
+// press the system's own is dropped, and a press held still raises one of ours instead.
 function installTouchContextMenu(): void {
-  let downAt = 0
+  let lastInput: "touch" | "other" = "other"
+  let hold: { pointerId: number; x: number; y: number; target: Element; timer: ReturnType<typeof setTimeout> } | null = null
+
+  const cancel = () => {
+    if (hold) clearTimeout(hold.timer)
+    hold = null
+  }
+
   window.addEventListener(
     "pointerdown",
     (event) => {
-      downAt = event.pointerType === "mouse" ? 0 : event.timeStamp
+      cancel()
+      // A pen's barrel button is a right click, and keeps the system's menu.
+      lastInput = event.pointerType !== "mouse" && event.button === 0 ? "touch" : "other"
+      if (lastInput !== "touch" || !event.isPrimary || !(event.target instanceof Element)) return
+      const { pointerId, clientX: x, clientY: y } = event
+      const target = event.target
+      const timer = setTimeout(() => {
+        hold = null
+        raiseTouchContextMenu(target.isConnected ? target : (document.elementFromPoint(x, y) ?? document.body), x, y)
+      }, TOUCH_MENU_MS)
+      hold = { pointerId, x, y, target, timer }
+    },
+    true,
+  )
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      if (hold && event.pointerId === hold.pointerId && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > TOUCH_MENU_SLOP) cancel()
+    },
+    true,
+  )
+  window.addEventListener("pointerup", cancel, true)
+  window.addEventListener("pointercancel", cancel, true)
+  window.addEventListener("scroll", cancel, true)
+  window.addEventListener(
+    "keydown",
+    () => {
+      lastInput = "other"
     },
     true,
   )
   window.addEventListener(
     "contextmenu",
     (event) => {
-      if ((event as Partial<PointerEvent>).pointerType === "mouse") return
-      if (!downAt || event.timeStamp - downAt >= LONG_PRESS_MS) return
+      if (lastInput !== "touch" || touchMenus.has(event)) return
       event.preventDefault()
       event.stopImmediatePropagation()
     },

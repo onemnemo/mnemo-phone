@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { usePointerDrag, type PointerDrag, type PointerDragOptions } from './usePointerDrag';
 import { DRAGGING_CLASS } from './drag-select';
+import { raiseTouchContextMenu } from '../android-input';
 
 const platform = vi.hoisted(() => ({ android: false }));
 vi.mock('../platform', () => ({
@@ -317,6 +318,23 @@ describe('usePointerDrag on a touch screen', () => {
     });
     fire(windowEvent('pointermove', 140, 140));
     fire(windowEvent('pointercancel', 140, 140));
+    expect(api!.handle).toBeNull();
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it('gives a held finger that asks for the menu back to the menu', () => {
+    const onDrop = vi.fn();
+    render(baseOptions({ onDrop }));
+    act(() => {
+      api!.press(pressEvent(100, 100, 0, 'touch'), { id: 'a' });
+    });
+    act(() => {
+      vi.advanceTimersByTime(400);
+      raiseTouchContextMenu(document.body, 100, 100);
+    });
+    fire(windowEvent('pointermove', 140, 140));
+    fire(windowEvent('pointerup', 140, 140));
+
     expect(api!.handle).toBeNull();
     expect(onDrop).not.toHaveBeenCalled();
   });

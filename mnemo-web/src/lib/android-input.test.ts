@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { installAndroidInput } from "./android-input"
+import { installAndroidInput, isTouchContextMenu, TOUCH_MENU_MS } from "./android-input"
 
 vi.mock("./platform", () => ({ isAndroid: true }))
 
@@ -38,25 +38,66 @@ afterAll(() => {
 })
 
 describe("the context menu on Android", () => {
-  it("drops the one a quick second tap fires", () => {
-    fire(document.body, "pointerdown", { pointerType: "touch", timeStamp: 1000 })
-    expect(fire(document.body, "contextmenu", { timeStamp: 1030 }).defaultPrevented).toBe(true)
+  let raised: Event[] = []
+  const record = (event: Event) => {
+    if (isTouchContextMenu(event)) raised.push(event)
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    raised = []
+    window.addEventListener("contextmenu", record)
   })
 
-  it("keeps the one a long press fires", () => {
-    fire(document.body, "pointerdown", { pointerType: "touch", timeStamp: 2000 })
-    expect(fire(document.body, "contextmenu", { timeStamp: 2400 }).defaultPrevented).toBe(false)
+  afterEach(() => {
+    fire(document.body, "pointerup", { pointerType: "touch", pointerId: 1 })
+    window.removeEventListener("contextmenu", record)
+    vi.useRealTimers()
+  })
+
+  const touch = (type: string, x = 10, y = 10) =>
+    fire(document.body, type, { pointerType: "touch", pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: y })
+
+  it("drops the one the system fires after a tap, however late", () => {
+    touch("pointerdown")
+    touch("pointerup")
+    expect(fire(document.body, "contextmenu", {}).defaultPrevented).toBe(true)
+    vi.advanceTimersByTime(2000)
+    expect(fire(document.body, "contextmenu", { pointerType: "mouse" }).defaultPrevented).toBe(true)
+  })
+
+  it("raises its own once a finger has rested long enough", () => {
+    touch("pointerdown")
+    vi.advanceTimersByTime(TOUCH_MENU_MS - 1)
+    expect(raised).toHaveLength(0)
+    vi.advanceTimersByTime(1)
+
+    expect(raised).toHaveLength(1)
+    expect(raised[0].defaultPrevented).toBe(false)
+    expect((raised[0] as MouseEvent).button).toBe(2)
+  })
+
+  it("raises nothing for a finger that lifts or moves off first", () => {
+    touch("pointerdown")
+    touch("pointerup")
+    touch("pointerdown")
+    touch("pointermove", 30, 10)
+    vi.advanceTimersByTime(TOUCH_MENU_MS * 2)
+    expect(raised).toHaveLength(0)
   })
 
   it("keeps a mouse right click right after a tap", () => {
-    fire(document.body, "pointerdown", { pointerType: "touch", timeStamp: 3000 })
-    fire(document.body, "pointerdown", { pointerType: "mouse", timeStamp: 3100 })
-    expect(fire(document.body, "contextmenu", { timeStamp: 3120 }).defaultPrevented).toBe(false)
+    touch("pointerdown")
+    touch("pointerup")
+    fire(document.body, "pointerdown", { pointerType: "mouse", button: 2 })
+    expect(fire(document.body, "contextmenu", {}).defaultPrevented).toBe(false)
   })
 
-  it("keeps a context menu that reports a mouse", () => {
-    fire(document.body, "pointerdown", { pointerType: "touch", timeStamp: 4000 })
-    expect(fire(document.body, "contextmenu", { pointerType: "mouse", timeStamp: 4030 }).defaultPrevented).toBe(false)
+  it("keeps a menu the keyboard asks for after a tap", () => {
+    touch("pointerdown")
+    touch("pointerup")
+    fire(document.body, "keydown", { key: "F10", shiftKey: true })
+    expect(fire(document.body, "contextmenu", {}).defaultPrevented).toBe(false)
   })
 })
 
