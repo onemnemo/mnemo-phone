@@ -139,12 +139,30 @@ internal sealed class AndroidFileDialogs : IExternalFileDialogs
     {
         if (requestCode == WebRequest)
         {
-            TakeWebCallback()?.OnReceiveValue(WebChromeClient.FileChooserParams.ParseResult((int)resultCode, data));
+            TakeWebCallback()?.OnReceiveValue(PickedFiles(resultCode, data));
             return;
         }
 
         if (requestCode is SaveRequest or OpenRequest)
             TakePending()?.TrySetResult(resultCode == Result.Ok ? data?.Data : null);
+    }
+
+    // The stock parser reads only the single result, and a chooser asked for several files answers
+    // with a list even when one was picked, so a multiple input would otherwise receive nothing.
+    private static AndroidUri[]? PickedFiles(Result resultCode, Intent? data)
+    {
+        if (resultCode == Result.Ok && data?.ClipData is { ItemCount: > 0 } clip)
+        {
+            var picked = new List<AndroidUri>(clip.ItemCount);
+            for (var i = 0; i < clip.ItemCount; i++)
+            {
+                if (clip.GetItemAt(i)?.Uri is { } uri)
+                    picked.Add(uri);
+            }
+            if (picked.Count > 0)
+                return [.. picked];
+        }
+        return WebChromeClient.FileChooserParams.ParseResult((int)resultCode, data);
     }
 
     /// <summary>Answers every open chooser as dismissed, for an activity that is going away.</summary>
