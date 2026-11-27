@@ -1,9 +1,20 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { defaultTextStyle, type InlineSpan } from "@/notes/model/types"
 
 import type { ElementContent } from "../model/document"
-import { labelCommit } from "./label-commit"
+import { discardsWhenEmpty, labelCommit } from "./label-commit"
+
+const platform = vi.hoisted(() => ({ android: false }))
+vi.mock("@/lib/platform", () => ({
+  get isAndroid() {
+    return platform.android
+  },
+}))
+
+afterEach(() => {
+  platform.android = false
+})
 
 const text = (value: string, style: Partial<InlineSpan["style"]> = {}): InlineSpan => ({
   kind: "text",
@@ -102,5 +113,17 @@ describe("a label closing as runs", () => {
       kind: "set",
       patch: { t: "B" },
     })
+  })
+})
+
+describe("a node made for the edit and left empty", () => {
+  it("goes away on desktop", () => {
+    expect(labelCommit(undefined, discardsWhenEmpty(true), { text: "  " })).toEqual({ kind: "delete" })
+  })
+
+  it("stays on Android, where tapping away puts the keyboard down", () => {
+    platform.android = true
+    expect(labelCommit(undefined, discardsWhenEmpty(true), { text: "  " })).toEqual({ kind: "none" })
+    expect(labelCommit(undefined, discardsWhenEmpty(true), { runs: [] })).toEqual({ kind: "none" })
   })
 })

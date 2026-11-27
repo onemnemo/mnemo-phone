@@ -59,7 +59,7 @@ import {
   unpinned,
 } from "../edit/clipboard"
 import { carriedText, isPlainKind, linkContent, plainContent } from "../edit/convert"
-import { labelCommit, type FieldResult } from "../edit/label-commit"
+import { discardsWhenEmpty, labelCommit, type FieldResult } from "../edit/label-commit"
 import { forgetOpenIntent, openWithEquation } from "../edit/label-intent"
 import { detachOps, lineContent, lineOps, moveOps, resizeLineOps, rotateLineOps } from "../edit/line-ops"
 import { placeChild, type PlacedBox, stepDownClear } from "../edit/placement"
@@ -424,7 +424,7 @@ export function MindmapRoute({ mapId }: { mapId: string | undefined }) {
       forgetOpenIntent(id)
 
       const content = scene?.elements.find((candidate) => candidate.id === id)?.content
-      const commit = labelCommit(content, wasBlank, result)
+      const commit = labelCommit(content, discardsWhenEmpty(wasBlank), result)
       switch (commit.kind) {
         case "none":
           setEditing(null)

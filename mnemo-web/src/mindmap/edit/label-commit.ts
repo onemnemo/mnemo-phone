@@ -1,3 +1,4 @@
+import { isAndroid } from "@/lib/platform"
 import type { InlineSpan } from "@/notes/model/types"
 
 import { contentText, type ElementContent } from "../model/document"
@@ -13,6 +14,11 @@ export type LabelCommit =
 
 const NONE: LabelCommit = { kind: "none" }
 const DELETE: LabelCommit = { kind: "delete" }
+
+/** Whether a node made for this edit goes away when its field closes empty. On Android tapping away puts the keyboard down, so the empty node stays. */
+export function discardsWhenEmpty(wasBlank: boolean): boolean {
+  return wasBlank && !isAndroid
+}
 
 export function labelCommit(
   content: ElementContent | undefined,
