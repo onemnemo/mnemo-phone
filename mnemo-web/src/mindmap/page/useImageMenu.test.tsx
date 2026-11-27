@@ -53,6 +53,8 @@ const editor = {
   }),
 } as unknown as MindmapEditor
 
+let add: ((id: string, where: "child" | "sibling") => void) | undefined
+
 function Harness({ selection, loaded = true }: { selection: Selection; loaded?: boolean }) {
   const stage = useRef<HTMLDivElement>(null)
   menu = useImageMenu({
@@ -65,12 +67,14 @@ function Harness({ selection, loaded = true }: { selection: Selection; loaded?: 
     editor,
     pick: (id) => picked.push(id),
     remove: (ids) => removed.push(ids),
+    add,
   })
   if (!loaded) {
     return <p>Loading</p>
   }
   return (
     <div ref={stage} onContextMenu={menu.onContextMenu} onPointerDownCapture={menu.onPointerDownCapture}>
+      <div data-mm-canvas tabIndex={-1} />
       {SCENE.elements.map((element) => (
         <div key={element.id} className="mm-node" data-mm-id={element.id}>
           <span data-testid={element.id} />
@@ -115,6 +119,7 @@ beforeEach(() => {
   picked = []
   removed = []
   selected = EMPTY_SELECTION
+  add = undefined
 })
 
 afterEach(() => {
@@ -151,6 +156,26 @@ describe("the menu on a node by touch", () => {
 
     expect(selected).toEqual(selectOnly("element", "n"))
     expect(items()).toEqual(["Delete"])
+  })
+
+  it("leaves the focus in the new node's field after Child, rather than handing it to the canvas", async () => {
+    const field = document.createElement("input")
+    document.body.appendChild(field)
+    add = () => field.focus()
+    render()
+    act(() => raiseTouchContextMenu(container.querySelector('[data-testid="n"]')!, 10, 10))
+    expect(items()).toEqual(["AddChild", "AddSibling", "Delete"])
+    const spy = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 1000)
+    act(() => {
+      ;(document.querySelector('[role="menuitem"]') as HTMLElement).click()
+    })
+    spy.mockRestore()
+    // The menu hands its focus back on a timer once it has gone.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+
+    expect(items()).toEqual([])
+    expect(document.activeElement).toBe(field)
+    field.remove()
   })
 
   it("deletes the whole selection when the pressed element is one of several", () => {
@@ -209,6 +234,20 @@ describe("the menu on a node on desktop", () => {
       expect(longPress("n", pointerType).defaultPrevented).toBe(false)
     }
     expect(items()).toEqual([])
+  })
+})
+
+describe("the focus after a row on desktop", () => {
+  it("goes back to the canvas when the menu closes", async () => {
+    render()
+    rightClick("slot")
+    act(() => {
+      ;(document.querySelector('[role="menuitem"]') as HTMLElement).click()
+    })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+
+    expect(items()).toEqual([])
+    expect(document.activeElement).toBe(container.querySelector("[data-mm-canvas]"))
   })
 })
 

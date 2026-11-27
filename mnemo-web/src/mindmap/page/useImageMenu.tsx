@@ -92,6 +92,8 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
   const t = useT()
   const [open, setOpen] = useState<{ id: string; box: Box; fromPill: boolean; ids?: readonly string[] } | null>(null)
   const openedAt = useRef(0)
+  // A row that opens a new node's field leaves the focus there when the menu goes.
+  const keepFocus = useRef(false)
   const lastOpen = useRef<{ id: string; box: Box; fromPill: boolean; ids?: readonly string[] } | null>(null)
   // What kind of pointer pressed last, since a long press's context menu does not always say.
   const lastPointer = useRef("mouse")
@@ -237,6 +239,7 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
       return
     }
     if (action.id === "addChild" || action.id === "addSibling") {
+      keepFocus.current = isAndroid
       add?.(id, action.id === "addChild" ? "child" : "sibling")
       return
     }
@@ -268,6 +271,10 @@ export function useImageMenu({ stage, scene, selection, setSelection, editor, pi
           // Returns focus to the canvas. The hidden anchor takes no key events.
           onCloseAutoFocus={(event) => {
             event.preventDefault()
+            if (keepFocus.current) {
+              keepFocus.current = false
+              return
+            }
             focusCanvas(stage.current)
           }}
         >
