@@ -54,7 +54,7 @@ export function TitleBar({ collapsed, onExpand }: TitleBarProps) {
   return (
     <header
       onPointerDown={onTitlebarPointerDown}
-      className="drag-region flex shrink-0 items-stretch bg-frame pl-2"
+      className="drag-region flex shrink-0 items-stretch bg-[var(--sidebar-panel)] pl-2"
       style={{ height: "var(--topbar-h)" }}
     >
       {collapsed ? <TrafficLights /> : null}

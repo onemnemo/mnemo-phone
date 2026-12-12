@@ -87,7 +87,7 @@ export function FolderRow({
       label={folder.name}
       trailing={
         <span className="grid shrink-0 grid-cols-1 items-center justify-items-end">
-          <em className="col-start-1 row-start-1 min-w-5 pr-1 text-right text-[12.5px] font-normal not-italic tabular-nums text-ink-3 group-hover:invisible">
+          <em className="col-start-1 row-start-1 min-w-5 rounded-md bg-frame-hover px-1 text-center text-[11.5px] font-medium not-italic tabular-nums text-ink-2 group-hover:invisible">
             {row.count}
           </em>
           <span

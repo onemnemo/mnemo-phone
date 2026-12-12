@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import { navigate } from "@/app/router"
 import type { EdgeRevealSheetProps } from "@/components/shell/sidebar/useEdgeReveal"
@@ -11,7 +11,7 @@ import {
   SidebarRow,
   SidebarSearch,
   SidebarSection,
-  type SidebarMode,
+  SidebarDropdown,
 } from "@/components/shell/sidebar/SidebarParts"
 import { useDecksQuery, useAggregateDueQuery } from "@/flashcards/api"
 import { studyNowRoute } from "@/flashcards/session/run"
@@ -24,33 +24,12 @@ import { InboxButton } from "@/inbox/InboxButton"
 import { useShortcutChord } from "@/keybinds/store"
 import { LibraryTree } from "@/library/LibraryTree"
 import { openImport } from "@/library/transfer"
-import type { LibraryFilter } from "@/library/types"
+import { AppIcon } from "@/components/icon/AppIcon"
+import { filterKinds } from "@/library/types"
+import { SidebarSettings } from "./SidebarSettings"
+import { MODES, navigation, NAVIGATION_KEY, readNavigation, type Mode, type Preferences } from "./navigation"
 import { usePaletteStore } from "@/stores/palette"
 import { useTrashCountQuery } from "@/trash/api"
-
-type Mode = "home" | "notes" | "decks" | "maps"
-
-interface ModeEntry extends SidebarMode<Mode> {
-  routes: readonly string[]
-  filter: LibraryFilter
-  section: string
-}
-
-const MODES: readonly ModeEntry[] = [
-  { value: "home", label: "Home", icon: "house", routes: ["overview"], filter: "all", section: "SectionLibrary" },
-  { value: "notes", label: "Notes", icon: "notebook-text", routes: ["notes"], filter: "note", section: "SectionPages" },
-  {
-    value: "decks",
-    label: "Decks",
-    icon: "square-stack",
-    routes: ["flashcards", "flashcard-deck", "flashcard-browse", "flashcard-session", "flashcard-test"],
-    filter: "deck",
-    section: "SectionDecks",
-  },
-  { value: "maps", label: "Maps", icon: "network", routes: ["mindmap"], filter: "map", section: "SectionMaps" },
-]
-
-const modeEntry = (mode: Mode): ModeEntry => MODES.find((entry) => entry.value === mode) ?? MODES[0]
 
 // Routes outside every mode leave the chosen mode in place.
 const modeOfRoute = (route: string): Mode | null => MODES.find((entry) => entry.routes.includes(route))?.value ?? null
@@ -71,13 +50,27 @@ export function Sidebar({ activeRoute, collapsed, onToggle, floating = false, sh
 
   const routeMode = modeOfRoute(activeRoute)
   const [mode, setMode] = useState<Mode>(routeMode ?? "home")
+  const [settings, setSettings] = useState(readNavigation)
+  const [customizing, setCustomizing] = useState(false)
+  const allChosen = useRef(false)
   useEffect(() => {
-    if (routeMode) setMode(routeMode)
+    if (routeMode && !allChosen.current) setMode(routeMode)
   }, [routeMode])
 
+  const changeSettings = (next: Preferences) => {
+    setSettings(next)
+    try {
+      localStorage.setItem(NAVIGATION_KEY, JSON.stringify(next))
+    } catch {
+      // Keep the session choice when storage is disabled.
+    }
+  }
+
   const chooseMode = (next: Mode) => {
+    allChosen.current = next === "home"
     setMode(next)
-    navigate(modeEntry(next).routes[0])
+    const entry = MODES.find(({ value }) => value === next)
+    if (entry) navigate(entry.routes[0])
   }
 
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -89,9 +82,23 @@ export function Sidebar({ activeRoute, collapsed, onToggle, floating = false, sh
   const due = useAggregateDueQuery().data?.total ?? 0
   const trash = useTrashCountQuery(useIdleReady()).data?.count ?? 0
 
-  const modes = MODES.map((entry) => ({ ...entry, label: sb(`Mode${entry.label}`) }))
-  const sectionLabel = sb(modeEntry(mode).section)
-  const showStudy = (mode === "home" || mode === "decks") && (decks.data?.length ?? 0) > 0
+  const { entries, active, filter, first } = useMemo(() => navigation(mode, settings.hidden), [mode, settings.hidden])
+  const modes = entries.map((entry) => ({ ...entry, label: sb(entry.label), route: entry.routes[0] }))
+  const sectionLabel = sb(active.section)
+  const showStudy = filterKinds(filter).includes("deck") && (decks.data?.length ?? 0) > 0
+  const single = entries.length === 2
+  const list = settings.layout === "list" && !single
+  const customize = (
+    <button
+      type="button"
+      aria-label={sb("Customize")}
+      title={sb("Customize")}
+      onClick={() => setCustomizing(true)}
+      className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-frame-hover hover:text-ink focus-visible:outline-accent"
+    >
+      <AppIcon name="settings-2" size={16} />
+    </button>
+  )
 
   const study = () => {
     const route = studyNowRoute(decks.data ?? [])
@@ -103,68 +110,101 @@ export function Sidebar({ activeRoute, collapsed, onToggle, floating = false, sh
   const hidden = floating ? !shown : collapsed
 
   return (
-    <nav
-      ref={sheetRef}
-      aria-label={sb("Label")}
-      {...sheetProps}
-      onPointerEnter={() => {
-        setHovered(true)
-        sheetProps?.onPointerEnter()
-      }}
-      onPointerLeave={() => {
-        setHovered(false)
-        sheetProps?.onPointerLeave()
-      }}
-      aria-hidden={hidden || undefined}
-      inert={hidden || undefined}
-      data-floating={floating || undefined}
-      className={cn(
-        floating
-          ? "absolute bottom-2 left-2 overflow-hidden rounded-xl bg-surface-float shadow-[var(--e-pop)] transition-transform duration-[var(--duration-panel)] ease-[var(--ease-out)]"
-          : "shrink-0 overflow-hidden bg-frame transition-[width] ease-[var(--ease-out)]",
-        floating && !shown && "-translate-x-[112%] duration-[var(--duration-normal)]",
-      )}
-      style={
-        floating
-          ? { width: "var(--sidebar-w)", top: "calc(var(--topbar-h) + 6px)", zIndex: Z_LAYERS.sidebarSheet }
-          : {
-              width: collapsed ? 0 : "var(--sidebar-w)",
-              transitionDuration: collapsed ? "var(--duration-normal)" : "var(--duration-panel)",
-            }
-      }
-    >
-      <div className="flex h-full flex-col px-2 pb-2" style={{ width: "var(--sidebar-w)" }}>
-        <SidebarBrand hovered={hovered} docked={!collapsed} onToggle={onToggle} onNewPage={() => void newPage()}>
-          <InboxButton />
-        </SidebarBrand>
-        <SidebarSearch onOpen={togglePalette} label={t("Topbar", "SearchLabel")} chord={searchChord} />
-        <SidebarModes value={mode} modes={modes} label={sb("ModesLabel")} onChange={chooseMode} />
+    <>
+      <nav
+        ref={sheetRef}
+        aria-label={sb("Label")}
+        {...sheetProps}
+        onPointerEnter={() => {
+          setHovered(true)
+          sheetProps?.onPointerEnter()
+        }}
+        onPointerLeave={() => {
+          setHovered(false)
+          sheetProps?.onPointerLeave()
+        }}
+        aria-hidden={hidden || undefined}
+        inert={hidden || undefined}
+        data-floating={floating || undefined}
+        className={cn(
+          floating
+            ? "absolute bottom-2 left-2 overflow-hidden rounded-xl bg-surface-float shadow-[var(--e-pop)] transition-transform duration-[var(--duration-panel)] ease-[var(--ease-out)]"
+            : "shrink-0 overflow-hidden bg-[var(--sidebar-panel)] transition-[width] ease-[var(--ease-out)]",
+          floating && !shown && "-translate-x-[112%] duration-[var(--duration-normal)]",
+        )}
+        style={
+          floating
+            ? { width: "var(--sidebar-w)", top: "calc(var(--topbar-h) + 6px)", zIndex: Z_LAYERS.sidebarSheet }
+            : {
+                width: collapsed ? 0 : "var(--sidebar-w)",
+                transitionDuration: collapsed ? "var(--duration-normal)" : "var(--duration-panel)",
+              }
+        }
+      >
+        <div className="flex h-full flex-col px-2.5 pb-2" style={{ width: "var(--sidebar-w)" }}>
+          <SidebarBrand
+            hovered={hovered}
+            docked={!collapsed}
+            onToggle={onToggle}
+            onNewPage={settings.hidden.includes("notes") ? undefined : () => void newPage()}
+          >
+            <InboxButton />
+          </SidebarBrand>
+          <SidebarSearch onOpen={togglePalette} label={t("Topbar", "SearchLabel")} chord={searchChord} />
+          <div className="mt-3 flex items-center gap-1">
+            {list ? (
+              <span className="flex-1 px-2 text-[12px] font-medium text-ink-3">{sb("Modules")}</span>
+            ) : single ? (
+              <SidebarRow
+                label={sb(active.label)}
+                icon={active.icon}
+                current={routeMode === active.value}
+                route={active.routes[0]}
+                onSelect={() => chooseMode(active.value)}
+              />
+            ) : (
+              <SidebarDropdown value={active.value} modes={modes} label={sb("ModesLabel")} onChange={chooseMode} />
+            )}
+            {customize}
+          </div>
 
-        <OverlayScrollArea viewportRef={scrollRef} className="-mx-2 mt-2 min-h-0 flex-1" viewportClassName="px-2">
-          {showStudy ? (
-            <SidebarRow label={sb("Study")} icon="graduation-cap" count={due > 0 ? due : undefined} onSelect={study} />
-          ) : null}
+          <OverlayScrollArea viewportRef={scrollRef} className="-mx-2.5 mt-1 min-h-0 flex-1" viewportClassName="px-2.5">
+            {list && <SidebarModes value={active.value} modes={modes} label={sb("ModesLabel")} onChange={chooseMode} />}
+            {single && (
+              <SidebarRow
+                label={sb("ModeHome")}
+                icon="sidebar/all"
+                current={routeMode === "home"}
+                route="overview"
+                onSelect={() => chooseMode("home")}
+              />
+            )}
+            {showStudy ? (
+              <SidebarRow label={sb("Study")} icon="graduation-cap" count={due > 0 ? due : undefined} onSelect={study} />
+            ) : null}
 
-          <FavouritesSection />
+            {filterKinds(filter).includes("note") && <FavouritesSection />}
 
-          <SidebarSection label={sectionLabel}>
-            <LibraryTree filter={modeEntry(mode).filter} scrollRef={scrollRef} />
-          </SidebarSection>
-        </OverlayScrollArea>
+            <SidebarSection label={sectionLabel}>
+              <LibraryTree filter={filter} scrollRef={scrollRef} />
+            </SidebarSection>
+          </OverlayScrollArea>
 
-        <div className="mt-2 flex flex-col gap-px">
-          <SidebarRow
-            label={sb("Trash")}
-            icon="trash-2"
-            count={trash > 0 ? trash : undefined}
-            current={activeRoute === "trash"}
-            route="trash"
-            onSelect={() => navigate("trash")}
-          />
-          <SidebarRow label={sb("Import")} icon="download" onSelect={() => openImport(mode)} />
-          <ProfileRow />
+          <div className="mt-2 flex flex-col gap-px border-t border-line pt-1.5">
+            <SidebarRow
+              label={sb("Trash")}
+              icon="trash-2"
+              count={trash > 0 ? trash : undefined}
+              current={activeRoute === "trash"}
+              route="trash"
+              onSelect={() => navigate("trash")}
+            />
+            <SidebarRow label={sb("Import")} icon="download" onSelect={() => openImport(active.value === "home" ? first.value : active.value)} />
+            <ProfileRow />
+          </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+      {customizing && <SidebarSettings settings={settings} onChange={changeSettings} onClose={() => setCustomizing(false)} />}
+    </>
   )
 }

@@ -2,6 +2,7 @@ import { BrandLogo } from "@/components/brand/BrandLogo"
 import { TrafficLights } from "@/components/shell/chrome/TrafficLights"
 import { AppIcon } from "@/components/icon/AppIcon"
 import { useT } from "@/i18n/useT"
+import { windowPlatform } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 
 const ICON_BUTTON =
@@ -17,7 +18,7 @@ export function SidebarBrand({
   hovered: boolean
   docked?: boolean
   onToggle: () => void
-  onNewPage: () => void
+  onNewPage?: () => void
   children?: React.ReactNode
 }) {
   const t = useT()
@@ -27,8 +28,11 @@ export function SidebarBrand({
       {/* The title bar draws the lights instead while the sidebar is folded away. */}
       {docked ? <TrafficLights /> : null}
 
-      {/* Icon only. Pointer events pass through so the titlebar stays draggable. */}
-      <BrandLogo variant="icon" width={20} height={17} className="pointer-events-none ml-2 mr-1.5" />
+      {docked && windowPlatform() === "mac" ? (
+        <BrandLogo variant="icon" width={20} height={17} className="pointer-events-none ml-2 mr-1.5" />
+      ) : (
+        <BrandLogo variant="full" width={106} height={16} className="pointer-events-none ml-1.5 mr-1" />
+      )}
 
       <button
         type="button"
@@ -44,16 +48,18 @@ export function SidebarBrand({
 
       {children}
 
-      <button
-        type="button"
-        onClick={onNewPage}
-        aria-label={t("Sidebar", "NewPage")}
-        title={t("Sidebar", "NewPage")}
-        className={ICON_BUTTON}
-        style={{ transitionDuration: "var(--duration-fast)" }}
-      >
-        <AppIcon name="notes/compose" size={16} />
-      </button>
+      {onNewPage && (
+        <button
+          type="button"
+          onClick={onNewPage}
+          aria-label={t("Sidebar", "NewPage")}
+          title={t("Sidebar", "NewPage")}
+          className={ICON_BUTTON}
+          style={{ transitionDuration: "var(--duration-fast)" }}
+        >
+          <AppIcon name="notes/compose" size={16} />
+        </button>
+      )}
     </div>
   )
 }

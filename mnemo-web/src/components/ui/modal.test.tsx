@@ -177,9 +177,10 @@ describe("Modal escape", () => {
     escape()
     expect(closed).toBe(0)
 
-    menu.remove()
+    menu.toggleAttribute("data-hidden", true)
     escape()
     expect(closed).toBe(1)
+    menu.remove()
   })
 
   it("lets a queued confirmation consume Escape without closing the modal underneath", async () => {
