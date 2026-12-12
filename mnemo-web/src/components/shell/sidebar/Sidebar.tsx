@@ -24,7 +24,6 @@ import { InboxButton } from "@/inbox/InboxButton"
 import { useShortcutChord } from "@/keybinds/store"
 import { LibraryTree } from "@/library/LibraryTree"
 import { openImport } from "@/library/transfer"
-import { AppIcon } from "@/components/icon/AppIcon"
 import { filterKinds } from "@/library/types"
 import { SidebarSettings } from "./SidebarSettings"
 import { MODES, navigation, NAVIGATION_KEY, readNavigation, type Mode, type Preferences } from "./navigation"
@@ -51,7 +50,6 @@ export function Sidebar({ activeRoute, collapsed, onToggle, floating = false, sh
   const routeMode = modeOfRoute(activeRoute)
   const [mode, setMode] = useState<Mode>(routeMode ?? "home")
   const [settings, setSettings] = useState(readNavigation)
-  const [customizing, setCustomizing] = useState(false)
   const allChosen = useRef(false)
   useEffect(() => {
     if (routeMode && !allChosen.current) setMode(routeMode)
@@ -88,17 +86,6 @@ export function Sidebar({ activeRoute, collapsed, onToggle, floating = false, sh
   const showStudy = filterKinds(filter).includes("deck") && (decks.data?.length ?? 0) > 0
   const single = entries.length === 2
   const list = settings.layout === "list" && !single
-  const customize = (
-    <button
-      type="button"
-      aria-label={sb("Customize")}
-      title={sb("Customize")}
-      onClick={() => setCustomizing(true)}
-      className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-frame-hover hover:text-ink focus-visible:outline-accent"
-    >
-      <AppIcon name="settings-2" size={16} />
-    </button>
-  )
 
   const study = () => {
     const route = studyNowRoute(decks.data ?? [])
@@ -110,101 +97,98 @@ export function Sidebar({ activeRoute, collapsed, onToggle, floating = false, sh
   const hidden = floating ? !shown : collapsed
 
   return (
-    <>
-      <nav
-        ref={sheetRef}
-        aria-label={sb("Label")}
-        {...sheetProps}
-        onPointerEnter={() => {
-          setHovered(true)
-          sheetProps?.onPointerEnter()
-        }}
-        onPointerLeave={() => {
-          setHovered(false)
-          sheetProps?.onPointerLeave()
-        }}
-        aria-hidden={hidden || undefined}
-        inert={hidden || undefined}
-        data-floating={floating || undefined}
-        className={cn(
-          floating
-            ? "absolute bottom-2 left-2 overflow-hidden rounded-xl bg-surface-float shadow-[var(--e-pop)] transition-transform duration-[var(--duration-panel)] ease-[var(--ease-out)]"
-            : "shrink-0 overflow-hidden bg-[var(--sidebar-panel)] transition-[width] ease-[var(--ease-out)]",
-          floating && !shown && "-translate-x-[112%] duration-[var(--duration-normal)]",
-        )}
-        style={
-          floating
-            ? { width: "var(--sidebar-w)", top: "calc(var(--topbar-h) + 6px)", zIndex: Z_LAYERS.sidebarSheet }
-            : {
-                width: collapsed ? 0 : "var(--sidebar-w)",
-                transitionDuration: collapsed ? "var(--duration-normal)" : "var(--duration-panel)",
-              }
-        }
-      >
-        <div className="flex h-full flex-col px-2.5 pb-2" style={{ width: "var(--sidebar-w)" }}>
-          <SidebarBrand
-            hovered={hovered}
-            docked={!collapsed}
-            onToggle={onToggle}
-            onNewPage={settings.hidden.includes("notes") ? undefined : () => void newPage()}
-          >
-            <InboxButton />
-          </SidebarBrand>
-          <SidebarSearch onOpen={togglePalette} label={t("Topbar", "SearchLabel")} chord={searchChord} />
-          <div className="mt-3 flex items-center gap-1">
-            {list ? (
-              <span className="flex-1 px-2 text-[12px] font-medium text-ink-3">{sb("Modules")}</span>
-            ) : single ? (
-              <SidebarRow
-                label={sb(active.label)}
-                icon={active.icon}
-                current={routeMode === active.value}
-                route={active.routes[0]}
-                onSelect={() => chooseMode(active.value)}
-              />
-            ) : (
-              <SidebarDropdown value={active.value} modes={modes} label={sb("ModesLabel")} onChange={chooseMode} />
-            )}
-            {customize}
-          </div>
-
-          <OverlayScrollArea viewportRef={scrollRef} className="-mx-2.5 mt-1 min-h-0 flex-1" viewportClassName="px-2.5">
-            {list && <SidebarModes value={active.value} modes={modes} label={sb("ModesLabel")} onChange={chooseMode} />}
-            {single && (
-              <SidebarRow
-                label={sb("ModeHome")}
-                icon="sidebar/all"
-                current={routeMode === "home"}
-                route="overview"
-                onSelect={() => chooseMode("home")}
-              />
-            )}
-            {showStudy ? (
-              <SidebarRow label={sb("Study")} icon="graduation-cap" count={due > 0 ? due : undefined} onSelect={study} />
-            ) : null}
-
-            {filterKinds(filter).includes("note") && <FavouritesSection />}
-
-            <SidebarSection label={sectionLabel}>
-              <LibraryTree filter={filter} scrollRef={scrollRef} />
-            </SidebarSection>
-          </OverlayScrollArea>
-
-          <div className="mt-2 flex flex-col gap-px border-t border-line pt-1.5">
+    <nav
+      ref={sheetRef}
+      aria-label={sb("Label")}
+      {...sheetProps}
+      onPointerEnter={() => {
+        setHovered(true)
+        sheetProps?.onPointerEnter()
+      }}
+      onPointerLeave={() => {
+        setHovered(false)
+        sheetProps?.onPointerLeave()
+      }}
+      aria-hidden={hidden || undefined}
+      inert={hidden || undefined}
+      data-floating={floating || undefined}
+      className={cn(
+        floating
+          ? "absolute bottom-2 left-2 overflow-hidden rounded-xl bg-surface-float shadow-[var(--e-pop)] transition-transform duration-[var(--duration-panel)] ease-[var(--ease-out)]"
+          : "shrink-0 overflow-hidden bg-frame transition-[width] ease-[var(--ease-out)]",
+        floating && !shown && "-translate-x-[112%] duration-[var(--duration-normal)]",
+      )}
+      style={
+        floating
+          ? { width: "var(--sidebar-w)", top: "calc(var(--topbar-h) + 6px)", zIndex: Z_LAYERS.sidebarSheet }
+          : {
+              width: collapsed ? 0 : "var(--sidebar-w)",
+              transitionDuration: collapsed ? "var(--duration-normal)" : "var(--duration-panel)",
+            }
+      }
+    >
+      <div className="flex h-full flex-col px-2.5 pb-2" style={{ width: "var(--sidebar-w)" }}>
+        <SidebarBrand
+          hovered={hovered}
+          docked={!collapsed}
+          onToggle={onToggle}
+          onNewPage={settings.hidden.includes("notes") ? undefined : () => void newPage()}
+        >
+          <InboxButton />
+        </SidebarBrand>
+        <SidebarSearch onOpen={togglePalette} label={t("Topbar", "SearchLabel")} chord={searchChord} />
+        <div className="mt-0.5 flex items-center gap-1">
+          {list ? (
+            <span className="flex-1 px-2 text-[12px] font-medium text-ink-3">{sb("Modules")}</span>
+          ) : single ? (
             <SidebarRow
-              label={sb("Trash")}
-              icon="trash-2"
-              count={trash > 0 ? trash : undefined}
-              current={activeRoute === "trash"}
-              route="trash"
-              onSelect={() => navigate("trash")}
+              label={sb(active.label)}
+              icon={active.icon}
+              current={routeMode === active.value}
+              route={active.routes[0]}
+              onSelect={() => chooseMode(active.value)}
             />
-            <SidebarRow label={sb("Import")} icon="download" onSelect={() => openImport(active.value === "home" ? first.value : active.value)} />
-            <ProfileRow />
-          </div>
+          ) : (
+            <SidebarDropdown value={active.value} modes={modes} label={sb("ModesLabel")} onChange={chooseMode} />
+          )}
+          <SidebarSettings settings={settings} onChange={changeSettings} />
         </div>
-      </nav>
-      {customizing && <SidebarSettings settings={settings} onChange={changeSettings} onClose={() => setCustomizing(false)} />}
-    </>
+
+        <OverlayScrollArea viewportRef={scrollRef} className="-mx-2.5 mt-1 min-h-0 flex-1" viewportClassName="px-2.5">
+          {list && <SidebarModes value={active.value} modes={modes} label={sb("ModesLabel")} onChange={chooseMode} />}
+          {single && (
+            <SidebarRow
+              label={sb("ModeHome")}
+              icon="house"
+              current={routeMode === "home"}
+              route="overview"
+              onSelect={() => chooseMode("home")}
+            />
+          )}
+          {showStudy ? (
+            <SidebarRow label={sb("Study")} icon="graduation-cap" count={due > 0 ? due : undefined} onSelect={study} />
+          ) : null}
+
+          {filterKinds(filter).includes("note") && <FavouritesSection />}
+
+          <SidebarSection label={sectionLabel}>
+            <LibraryTree filter={filter} scrollRef={scrollRef} />
+          </SidebarSection>
+        </OverlayScrollArea>
+
+        <div className="mt-2 flex flex-col gap-px pt-1.5">
+          <SidebarRow
+            label={sb("Trash")}
+            icon="trash-2"
+            count={trash > 0 ? trash : undefined}
+            current={activeRoute === "trash"}
+            route="trash"
+            onSelect={() => navigate("trash")}
+          />
+          <SidebarRow label={sb("Import")} icon="download" onSelect={() => openImport(active.value === "home" ? first.value : active.value)} />
+          <ProfileRow />
+        </div>
+      </div>
+    </nav>
   )
 }

@@ -25,10 +25,8 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 12px;
-  --radius-pop: 12px;
-  --radius-dialog: 16px;
-  --sidebar-panel: color-mix(in oklab, var(--frame) 98%, var(--ink));
-  --sidebar-selection: color-mix(in oklab, var(--frame-active) 65%, var(--accent-wash));
+  --radius-pop: 8px;
+  --radius-dialog: 10px;
   --radius-pill: 999px;
 
   --font-size-heading-1: 32px;
@@ -385,7 +383,6 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --sidebar-panel: oklch(0.174 0.005 285);
 
   --tag-ink-l: 0.78;
   --tag-ink-c: 0.12;

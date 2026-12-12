@@ -10,14 +10,6 @@
   padding-inline: 10px;
 }
 
-.notes-slash-menu[data-variant="blocks"] .is-selected {
-  background: var(--sidebar-selection);
-}
-
-.notes-slash-menu[data-variant="blocks"] .is-selected .notes-slash-menu-row-tile {
-  color: var(--accent-ink);
-}
-
 @media (min-width: 720px) and (min-height: 480px) {
   .notes-slash-menu[data-preview] {
     width: 476px;

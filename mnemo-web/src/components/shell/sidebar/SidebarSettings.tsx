@@ -1,58 +1,67 @@
 import { AppIcon } from "@/components/icon/AppIcon"
 import { FOCUS_INSET } from "@/components/ui/interaction"
-import { Modal } from "@/components/ui/modal"
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Segmented } from "@/components/ui/segmented"
 import { Switch } from "@/components/ui/switch"
 import { useT } from "@/i18n/useT"
 import { cn } from "@/lib/utils"
 
 import { MODES, type Preferences } from "./navigation"
 
-export function SidebarSettings({ settings, onChange, onClose }: {
+export function SidebarSettings({ settings, onChange }: {
   settings: Preferences
   onChange: (next: Preferences) => void
-  onClose: () => void
 }) {
   const t = useT()
   const sb = (key: string) => t("Sidebar", key)
   const { hidden, layout } = settings
   const modules = MODES.slice(1)
+  const title = sb("Customize")
 
   return (
-    <Modal open size="sm" onClose={onClose} title={sb("Customize")} closeLabel={t("Common", "Close")}>
-      <div className="w-full overflow-y-auto px-5 pb-5">
-        <div className="grid grid-cols-2 gap-3" role="group" aria-label={sb("ModesLabel")}>
-          {(["dropdown", "list"] as const).map((choice) => (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={title}
+          title={title}
+          className={cn(
+            "grid size-7 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-frame-hover hover:text-ink data-[state=open]:bg-frame-active",
+            FOCUS_INSET,
+          )}
+        >
+          <AppIcon name="ellipsis" size={16} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent label={title} side="right" className="w-72 max-w-[calc(100vw-16px)] overflow-y-auto p-0 text-[13.5px]">
+        <div className="flex items-center justify-between gap-2 pb-2 pl-3.5 pr-2 pt-2">
+          <h2 className="font-medium">{title}</h2>
+          <PopoverClose asChild>
             <button
-              key={choice}
               type="button"
-              aria-pressed={layout === choice}
-              onClick={() => onChange({ ...settings, layout: choice })}
-              className={cn(
-                "flex flex-col items-center gap-2 rounded-xl border p-3 text-[13px] font-medium",
-                layout === choice ? "border-accent bg-accent-wash text-accent-ink" : "border-line text-ink-2 hover:bg-frame-hover",
-                FOCUS_INSET,
-              )}
+              aria-label={t("Common", "Close")}
+              className={cn("grid size-6 place-items-center rounded-md text-ink-3 hover:bg-frame-hover hover:text-ink", FOCUS_INSET)}
             >
-              <span aria-hidden className="flex h-20 w-full max-w-32 flex-col gap-1 rounded-lg border border-line bg-canvas p-2">
-                {MODES.slice(0, 3).map(({ value, icon }, i) => (
-                  <span key={value} className={cn("flex flex-1 items-center gap-2 rounded px-1", i === 0 && "bg-frame-active")}>
-                    {i === 0 || choice === "list" ? <AppIcon name={icon} size={12} /> : null}
-                    <span className={cn("h-1 rounded-full bg-current", i === 0 ? "w-10 opacity-60" : "w-14 opacity-20")} />
-                    {i === 0 && choice === "dropdown" && <AppIcon name="chevron-down" className="ml-auto" size={12} />}
-                  </span>
-                ))}
-              </span>
-              {sb(choice === "dropdown" ? "Dropdown" : "List")}
+              <AppIcon name="x" size={14} />
             </button>
-          ))}
+          </PopoverClose>
         </div>
-        <h3 className="mb-2 mt-5 text-[13px] font-medium text-ink-2">{sb("Modules")}</h3>
-        <div className="divide-y divide-line-soft rounded-xl border border-line bg-canvas">
+        <Segmented<Preferences["layout"]>
+          className="mx-3 mb-3"
+          label={sb("ModesLabel")}
+          value={layout}
+          options={[
+            { value: "dropdown", label: sb("Dropdown") },
+            { value: "list", label: sb("List") },
+          ]}
+          onChange={(next) => onChange({ ...settings, layout: next })}
+        />
+        <div className="border-t border-line px-3.5 pb-3 pt-2" role="group" aria-label={sb("Modules")}>
           {modules.map(({ value, icon, label }) => {
             const visible = !hidden.includes(value)
             return (
-              <div key={value} className="flex items-center gap-3 px-3.5 py-3 text-[14px] text-ink">
-                <AppIcon name={icon} size={18} className={visible ? "text-accent-ink" : "text-ink-3"} />
+              <div key={value} className="flex h-9 items-center gap-2.5">
+                <AppIcon name={icon} size={16} className="text-ink-3" />
                 <span className="flex-1">{sb(label)}</span>
                 <Switch
                   checked={visible}
@@ -66,9 +75,9 @@ export function SidebarSettings({ settings, onChange, onClose }: {
               </div>
             )
           })}
+          <p className="mt-2 text-[12px] leading-[17px] text-ink-3">{sb("VisibilityHint")}</p>
         </div>
-        <p className="mt-2 text-[12.5px] leading-5 text-ink-3">{sb("VisibilityHint")}</p>
-      </div>
-    </Modal>
+      </PopoverContent>
+    </Popover>
   )
 }

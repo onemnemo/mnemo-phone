@@ -5,7 +5,7 @@ import { AppIcon } from "@/components/icon/AppIcon"
 import { NewTabMenu } from "@/components/shell/sidebar/NewTabMenu"
 import { FOCUS_INSET } from "@/components/ui/interaction"
 import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@/components/ui/menu"
-import { Keycap } from "@/components/ui/keycap"
+import { formatChordParts } from "@/keybinds/chord"
 import { rovingIndex } from "@/lib/roving"
 import { cn } from "@/lib/utils"
 
@@ -23,15 +23,19 @@ export function SidebarSearch({
       type="button"
       onClick={onOpen}
       className={cn(
-        "flex h-[34px] w-full shrink-0 items-center gap-2 rounded-lg border border-line bg-canvas pl-2.5 pr-1.5 text-[13.5px] text-ink-3",
-        "transition-[background-color,transform] hover:bg-frame-hover active:scale-[0.985] motion-reduce:active:scale-100",
+        "mt-1 flex h-8 w-full shrink-0 items-center gap-[9px] rounded-md px-2 text-[14px] text-ink-2",
+        "transition-colors hover:bg-frame-hover hover:text-ink",
         FOCUS_INSET,
       )}
       style={{ transitionDuration: "var(--duration-fast)" }}
     >
-      <AppIcon name="search" size={15} />
+      <AppIcon name="search" size={16} className="text-ink-3" />
       <span className="flex-1 text-left">{label}</span>
-      {chord ? <Keycap chord={chord} muted /> : null}
+      {chord && (
+        <span className="flex gap-1 text-[11.5px] text-ink-3">
+          {formatChordParts(chord).map((key, index) => <kbd key={index} className="font-sans">{key}</kbd>)}
+        </span>
+      )}
     </button>
   )
 }
@@ -60,17 +64,17 @@ export function SidebarDropdown<T extends string>({ value, modes, label, onChang
           type="button"
           aria-label={`${label}, ${current.label}`}
           className={cn(
-            "flex h-[34px] min-w-0 flex-1 items-center gap-2.5 rounded-lg bg-frame-active px-2.5 text-[14px] font-semibold text-ink",
-            "transition-colors hover:bg-[var(--sidebar-selection)] data-[state=open]:bg-[var(--sidebar-selection)]",
+            "flex h-8 min-w-0 flex-1 items-center gap-[9px] rounded-md px-2 text-[14px] font-medium text-ink",
+            "transition-colors hover:bg-frame-hover data-[state=open]:bg-frame-active",
             FOCUS_INSET,
           )}
         >
-          <AppIcon name={current.icon} size={18} className="text-accent-ink" />
-          <span className="flex-1 truncate text-left">{current.label}</span>
-          <AppIcon name="chevrons-up-down" size={14} className="text-ink-3" />
+          <AppIcon name={current.icon} size={16} className="text-ink-icon" />
+          <span className="truncate">{current.label}</span>
+          <AppIcon name="chevron-down" size={13} className="-ml-1 text-ink-3" />
         </button>
       </MenuTrigger>
-      <MenuContent className="w-[calc(var(--sidebar-w)-20px)] [&_[aria-checked=true]]:text-accent-ink [&_[aria-checked=true]_span]:text-accent-ink">
+      <MenuContent className="w-[calc(var(--sidebar-w)-20px)]">
         <MenuRadioGroup value={value} onValueChange={(key) => {
           const next = modes.find((mode) => mode.value === key)
           if (next) onChange(next.value)
@@ -96,7 +100,7 @@ export function SidebarModes<T extends string>({ value, modes, label, onChange }
   }
 
   return (
-    <div role="radiogroup" aria-label={label} aria-orientation="vertical" className="mb-2 flex flex-col gap-0.5">
+    <div role="radiogroup" aria-label={label} aria-orientation="vertical" className="mb-2 flex flex-col gap-px">
       {modes.map((mode) => {
         const on = mode.value === value
         const button = (
@@ -112,14 +116,14 @@ export function SidebarModes<T extends string>({ value, modes, label, onChange }
             onKeyDown={onKeyDown}
             {...(mode.route ? middleClickOpens(mode.route) : {})}
             className={cn(
-              "flex h-[33px] w-full items-center gap-2.5 rounded-lg px-2.5 text-[14px] font-medium",
-              "transition-[background-color,color,padding,transform] active:scale-[0.985] motion-reduce:active:scale-100",
-              on ? "bg-[var(--sidebar-selection)] text-accent-ink" : "text-ink-2 hover:bg-frame-hover hover:text-ink",
+              "flex h-8 w-full items-center gap-[9px] rounded-md px-2 text-[14px]",
+              "transition-colors",
+              on ? "bg-frame-active font-medium text-ink" : "text-ink-2 hover:bg-frame-hover hover:text-ink",
               FOCUS_INSET,
             )}
             style={{ transitionDuration: "var(--duration-fast)" }}
           >
-            <AppIcon name={mode.icon} size={18} />
+            <AppIcon name={mode.icon} size={16} className={on ? "text-ink" : "text-ink-icon"} />
             <span className="truncate">{mode.label}</span>
           </button>
         )
@@ -137,7 +141,7 @@ export function SidebarModes<T extends string>({ value, modes, label, onChange }
 
 export function SidebarSection({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className="mt-4 first:mt-2">
+    <div role="group" aria-label={label} className="mt-5 first:mt-3">
       <div className="mb-1 flex h-5 items-center px-2 text-[12px] font-medium text-ink-3">{label}</div>
       {children}
     </div>
@@ -166,8 +170,8 @@ export function SidebarRow({
       {...(route ? middleClickOpens(route) : {})}
       aria-current={current ? "page" : undefined}
       className={cn(
-        "flex h-[30px] w-full items-center gap-[9px] rounded-md pl-2 pr-1.5 text-left text-[14px] font-medium transition-colors",
-        current ? "bg-[var(--sidebar-selection)] text-accent-ink" : "text-ink-2 hover:bg-frame-hover",
+        "flex h-[30px] w-full items-center gap-[9px] rounded-md pl-2 pr-1.5 text-left text-[14px] transition-colors",
+        current ? "bg-frame-active font-medium text-ink" : "text-ink-2 hover:bg-frame-hover",
         FOCUS_INSET,
       )}
       style={{ transitionDuration: "var(--duration-instant)" }}

@@ -113,6 +113,21 @@ describe("Sidebar", () => {
     expect(JSON.parse(localStorage.getItem(NAVIGATION_KEY)!)).toEqual({ layout: "dropdown", hidden: ["decks", "maps"] })
   })
 
+  it("previews the chosen layout in the sidebar while its controls stay open", () => {
+    localStorage.removeItem(NAVIGATION_KEY)
+    show("notes")
+    act(() => button("Customize").click())
+    const panel = document.querySelector('[role="dialog"][aria-label="Customize"]')!
+    const layouts = panel.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+    act(() => layouts[1].click())
+    expect(selected()).toBe("Notes")
+    expect(layouts[1].getAttribute("aria-checked")).toBe("true")
+    act(() => layouts[0].click())
+    expect(button("ModesLabel, Notes").getAttribute("aria-haspopup")).toBe("menu")
+    expect(panel.isConnected).toBe(true)
+    expect(mocks.navigate).not.toHaveBeenCalled()
+  })
+
   it("leaves the new page action and favourites out when notes are hidden", () => {
     localStorage.setItem(NAVIGATION_KEY, JSON.stringify({ hidden: ["notes"] }))
     show("notes")
