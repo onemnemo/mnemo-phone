@@ -18,7 +18,7 @@ release takes in the sections of its own betas and release candidates.
 
 ### Added
 
-- Choose a dropdown or a list in the sidebar and hide modules you do not use.
+- Switch between a dropdown, a list or a compact row in the sidebar and hide modules you do not use.
 - Preview blocks beside the insert menu in notes.
 
 ## 0.9.5

@@ -122,10 +122,28 @@ describe("Sidebar", () => {
     act(() => layouts[1].click())
     expect(selected()).toBe("Notes")
     expect(layouts[1].getAttribute("aria-checked")).toBe("true")
+    act(() => layouts[2].click())
+    expect(selected()).toBe("ModeNotes")
+    expect(JSON.parse(localStorage.getItem(NAVIGATION_KEY)!).layout).toBe("compact")
     act(() => layouts[0].click())
     expect(button("ModesLabel, Notes").getAttribute("aria-haspopup")).toBe("menu")
     expect(panel.isConnected).toBe(true)
     expect(mocks.navigate).not.toHaveBeenCalled()
+  })
+
+  it("restores the compact row and moves its only visible label past hidden modules", () => {
+    localStorage.setItem(NAVIGATION_KEY, JSON.stringify({ layout: "compact", hidden: ["decks"] }))
+    show("notes")
+    expect(host.querySelector('[role="radiogroup"]')?.getAttribute("aria-orientation")).toBe("horizontal")
+    expect(tabs().map((tab) => tab.getAttribute("aria-label"))).toEqual(["ModeHome", "ModeNotes", "ModeMaps"])
+    expect(tabs().map((tab) => tab.textContent?.trim())).toEqual(["", "ModeNotes", ""])
+    act(() => {
+      tabs()[1].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }))
+    })
+    expect(tabs().map((tab) => tab.textContent?.trim())).toEqual(["", "", "ModeMaps"])
+    expect(document.activeElement).toBe(tabs()[2])
+    expect(mocks.tree).toHaveBeenLastCalledWith("map")
+    expect(mocks.navigate).toHaveBeenCalledWith("mindmap")
   })
 
   it("leaves the new page action and favourites out when notes are hidden", () => {

@@ -88,7 +88,9 @@ export function SidebarDropdown<T extends string>({ value, modes, label, onChang
   )
 }
 
-export function SidebarModes<T extends string>({ value, modes, label, onChange }: ModeProps<T>) {
+export function SidebarModes<T extends string>({
+  value, modes, label, onChange, compact = false,
+}: ModeProps<T> & { compact?: boolean }) {
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const current = modes.findIndex((mode) => mode.value === value)
     const at = rovingIndex(event.key, current, modes.length)
@@ -100,7 +102,12 @@ export function SidebarModes<T extends string>({ value, modes, label, onChange }
   }
 
   return (
-    <div role="radiogroup" aria-label={label} aria-orientation="vertical" className="mb-2 flex flex-col gap-px">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      aria-orientation={compact ? "horizontal" : "vertical"}
+      className={compact ? "flex min-w-0 flex-1 items-center gap-px" : "mb-2 flex flex-col gap-px"}
+    >
       {modes.map((mode) => {
         const on = mode.value === value
         const button = (
@@ -116,15 +123,16 @@ export function SidebarModes<T extends string>({ value, modes, label, onChange }
             onKeyDown={onKeyDown}
             {...(mode.route ? middleClickOpens(mode.route) : {})}
             className={cn(
-              "flex h-8 w-full items-center gap-[9px] rounded-md px-2 text-[14px]",
-              "transition-colors",
+              "flex h-8 items-center rounded-md text-[14px] transition-colors",
+              compact ? "min-w-7 justify-center gap-1.5 px-1.5" : "w-full gap-[9px] px-2",
+              compact && on && "px-2",
               on ? "bg-frame-active font-medium text-ink" : "text-ink-2 hover:bg-frame-hover hover:text-ink",
               FOCUS_INSET,
             )}
             style={{ transitionDuration: "var(--duration-fast)" }}
           >
             <AppIcon name={mode.icon} size={16} className={on ? "text-ink" : "text-ink-icon"} />
-            <span className="truncate">{mode.label}</span>
+            {(!compact || on) && <span className="truncate">{mode.label}</span>}
           </button>
         )
         return mode.route ? (

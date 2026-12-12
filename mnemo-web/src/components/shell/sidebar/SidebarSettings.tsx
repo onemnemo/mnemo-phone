@@ -33,7 +33,7 @@ export function SidebarSettings({ settings, onChange }: {
           <AppIcon name="ellipsis" size={16} />
         </button>
       </PopoverTrigger>
-      <PopoverContent label={title} side="right" className="w-72 max-w-[calc(100vw-16px)] overflow-y-auto p-0 text-[13.5px]">
+      <PopoverContent label={title} side="right" className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto p-0 text-[13.5px]">
         <div className="flex items-center justify-between gap-2 pb-2 pl-3.5 pr-2 pt-2">
           <h2 className="font-medium">{title}</h2>
           <PopoverClose asChild>
@@ -47,12 +47,13 @@ export function SidebarSettings({ settings, onChange }: {
           </PopoverClose>
         </div>
         <Segmented<Preferences["layout"]>
-          className="mx-3 mb-3"
+          className="mx-3 mb-3 [&_button]:flex-auto [&_button]:px-2"
           label={sb("ModesLabel")}
           value={layout}
           options={[
             { value: "dropdown", label: sb("Dropdown") },
             { value: "list", label: sb("List") },
+            { value: "compact", label: t("Settings", "Compact") },
           ]}
           onChange={(next) => onChange({ ...settings, layout: next })}
         />

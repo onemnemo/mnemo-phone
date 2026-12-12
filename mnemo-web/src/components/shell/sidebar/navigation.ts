@@ -2,6 +2,13 @@ import type { LibraryFilter, LibraryKind } from "@/library/types"
 
 export type Mode = "home" | "notes" | "decks" | "maps"
 
+export const COMPACT_LABELS: Record<Mode, string> = {
+  home: "ModeHome",
+  notes: "ModeNotes",
+  decks: "ModeDecks",
+  maps: "ModeMaps",
+}
+
 interface ModeEntry {
   value: Mode
   label: string
@@ -26,7 +33,7 @@ export const MODES: readonly ModeEntry[] = [
 ]
 
 export interface Preferences {
-  layout: "dropdown" | "list"
+  layout: "dropdown" | "list" | "compact"
   hidden: Mode[]
 }
 
@@ -40,7 +47,7 @@ export function readNavigation(): Preferences {
     const modules = MODES.slice(1)
     const hidden = modules.filter(({ value }) => saved.hidden.includes(value)).map(({ value }) => value)
     return {
-      layout: saved.layout === "list" ? "list" : "dropdown",
+      layout: saved.layout === "list" || saved.layout === "compact" ? saved.layout : "dropdown",
       hidden: hidden.length < modules.length ? hidden : [],
     }
   } catch {

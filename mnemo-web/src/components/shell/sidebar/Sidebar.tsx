@@ -26,7 +26,7 @@ import { LibraryTree } from "@/library/LibraryTree"
 import { openImport } from "@/library/transfer"
 import { filterKinds } from "@/library/types"
 import { SidebarSettings } from "./SidebarSettings"
-import { MODES, navigation, NAVIGATION_KEY, readNavigation, type Mode, type Preferences } from "./navigation"
+import { COMPACT_LABELS, MODES, navigation, NAVIGATION_KEY, readNavigation, type Mode, type Preferences } from "./navigation"
 import { usePaletteStore } from "@/stores/palette"
 import { useTrashCountQuery } from "@/trash/api"
 
@@ -81,7 +81,12 @@ export function Sidebar({ activeRoute, collapsed, onToggle, floating = false, sh
   const trash = useTrashCountQuery(useIdleReady()).data?.count ?? 0
 
   const { entries, active, filter, first } = useMemo(() => navigation(mode, settings.hidden), [mode, settings.hidden])
-  const modes = entries.map((entry) => ({ ...entry, label: sb(entry.label), route: entry.routes[0] }))
+  const compact = settings.layout === "compact"
+  const modes = entries.map((entry) => ({
+    ...entry,
+    label: sb(compact ? COMPACT_LABELS[entry.value] : entry.label),
+    route: entry.routes[0],
+  }))
   const sectionLabel = sb(active.section)
   const showStudy = filterKinds(filter).includes("deck") && (decks.data?.length ?? 0) > 0
   const single = entries.length === 2
@@ -148,6 +153,8 @@ export function Sidebar({ activeRoute, collapsed, onToggle, floating = false, sh
               route={active.routes[0]}
               onSelect={() => chooseMode(active.value)}
             />
+          ) : compact ? (
+            <SidebarModes compact value={active.value} modes={modes} label={sb("ModesLabel")} onChange={chooseMode} />
           ) : (
             <SidebarDropdown value={active.value} modes={modes} label={sb("ModesLabel")} onChange={chooseMode} />
           )}
