@@ -1,8 +1,6 @@
-import { BrandLogo } from "@/components/brand/BrandLogo"
 import { TrafficLights } from "@/components/shell/chrome/TrafficLights"
 import { AppIcon } from "@/components/icon/AppIcon"
 import { useT } from "@/i18n/useT"
-import { windowPlatform } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 
 const ICON_BUTTON =
@@ -28,11 +26,7 @@ export function SidebarBrand({
       {/* The title bar draws the lights instead while the sidebar is folded away. */}
       {docked ? <TrafficLights /> : null}
 
-      {docked && windowPlatform() === "mac" ? (
-        <BrandLogo variant="icon" width={20} height={17} className="pointer-events-none ml-2 mr-1.5" />
-      ) : (
-        <BrandLogo variant="full" width={106} height={16} className="pointer-events-none ml-1.5 mr-1" />
-      )}
+      <AppIcon name="branding/mnemo-mark" width={24} height={19} className="pointer-events-none mx-1.5 text-ink dark:text-white" />
 
       <button
         type="button"
