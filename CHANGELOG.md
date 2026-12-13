@@ -24,6 +24,7 @@ release takes in the sections of its own betas and release candidates.
 - Click your profile in the sidebar to open Trash, Import and Settings. Ctrl and comma also opens Settings.
 - Select several items in the sidebar with Ctrl or Shift to move or delete them together.
 - Drag items to the bottom of the sidebar to move them to the trash.
+- Drop files on a folder in the sidebar to import them there.
 
 ### Changed
 
