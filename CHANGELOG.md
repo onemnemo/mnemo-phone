@@ -22,6 +22,10 @@ release takes in the sections of its own betas and release candidates.
 - Preview blocks beside the insert menu in notes.
 - Empty pages have their own icon in the sidebar and on the Notes page.
 
+### Changed
+
+- The sidebar no longer lists Study, Trash and Import. Study is on Home and Import is on the Notes, Flashcards and Mindmaps pages. To open Trash, type > in search and choose Trash.
+
 ## 0.9.5
 
 Version 0.9.5 fixes four bugs and revises text throughout the app. The data format is unchanged, so a profile opened in 0.9.5 still opens in 0.9.4.
