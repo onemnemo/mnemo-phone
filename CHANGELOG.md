@@ -22,6 +22,8 @@ release takes in the sections of its own betas and release candidates.
 - Preview blocks beside the insert menu in notes.
 - Empty pages have their own icon in the sidebar and on the Notes page.
 - Click your profile in the sidebar to open Trash, Import and Settings. Ctrl and comma also opens Settings.
+- Select several items in the sidebar with Ctrl or Shift to move or delete them together.
+- Drag items to the bottom of the sidebar to move them to the trash.
 
 ### Changed
 

@@ -13,36 +13,48 @@ const COUNT_KEYS: Record<LibraryKind, string> = {
   map: "Maps",
 }
 
-export function useRemoveFolder({
-  filter,
-  folders,
-  items,
-}: {
+export interface LibraryScope {
   filter: LibraryFilter
   folders: readonly LibraryFolder[]
   items: readonly LibraryItem[]
-}) {
+}
+
+type Removed = Pick<LibraryFolder, "id" | "name">
+
+// Asks before a delete that takes items the current filter hides.
+export function useConfirmHiddenKinds({ filter, folders, items }: LibraryScope) {
   const t = useT()
   const lt = (key: string, params?: Record<string, string | number>) => t("Library", key, params)
-  const undo = useUndoDelete()
-  const deleteFolder = useDeleteLibraryFolder()
 
-  return async (folder: { id: string; name: string }): Promise<boolean> => {
-    const hidden = hiddenKindCounts(folder.id, folders, items, filter)
+  return async (removed: readonly Removed[]): Promise<boolean> => {
+    const hidden: Partial<Record<LibraryKind, number>> = {}
+    for (const folder of removed) {
+      const counts = hiddenKindCounts(folder.id, folders, items, filter)
+      for (const kind of KIND_ORDER) hidden[kind] = (hidden[kind] ?? 0) + (counts[kind] ?? 0)
+    }
     const parts = KIND_ORDER.filter((kind) => hidden[kind]).map((kind) =>
       tPlural(t, "Library", COUNT_KEYS[kind], hidden[kind] ?? 0),
     )
-    if (parts.length > 0) {
-      const joined = parts.length === 2 ? lt("JoinTwo", { 0: parts[0], 1: parts[1] }) : parts[0]
-      const confirmed = await dialog.confirm({
-        title: lt("HoldsTitle"),
-        message: lt("HoldsMessage", { 0: folder.name, 1: joined }),
-        confirmLabel: lt("DeleteFolder"),
-        cancelLabel: t("Common", "Cancel"),
-        destructive: true,
-      })
-      if (!confirmed) return false
-    }
+    if (parts.length === 0) return true
+    const joined = parts.length === 2 ? lt("JoinTwo", { 0: parts[0], 1: parts[1] }) : parts[0]
+    const single = removed.length === 1
+    return dialog.confirm({
+      title: lt(single ? "HoldsTitle" : "MoveToTrash"),
+      message: single ? lt("HoldsMessage", { 0: removed[0].name, 1: joined }) : lt("HoldsManyMessage", { 0: joined }),
+      confirmLabel: lt(single ? "DeleteFolder" : "MoveToTrash"),
+      cancelLabel: t("Common", "Cancel"),
+      destructive: true,
+    })
+  }
+}
+
+export function useRemoveFolder(scope: LibraryScope) {
+  const undo = useUndoDelete()
+  const confirmHidden = useConfirmHiddenKinds(scope)
+  const deleteFolder = useDeleteLibraryFolder()
+
+  return async (folder: Removed): Promise<boolean> => {
+    if (!(await confirmHidden([folder]))) return false
     undo(await deleteFolder.mutateAsync(folder.id))
     return true
   }
