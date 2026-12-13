@@ -21,10 +21,11 @@ release takes in the sections of its own betas and release candidates.
 - Switch between a dropdown, a list or a compact row in the sidebar and hide modules you do not use.
 - Preview blocks beside the insert menu in notes.
 - Empty pages have their own icon in the sidebar and on the Notes page.
+- Click your profile in the sidebar to open Trash, Import and Settings. Ctrl and comma also opens Settings.
 
 ### Changed
 
-- The sidebar no longer lists Study, Trash and Import. Study is on Home and Import is on the Notes, Flashcards and Mindmaps pages. To open Trash, type > in search and choose Trash.
+- The sidebar no longer lists Study, Trash and Import. Study is on Home. Trash and Import are in the profile menu.
 - Folders in the sidebar no longer show how many items they hold.
 
 ## 0.9.5
