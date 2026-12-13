@@ -20,6 +20,7 @@ release takes in the sections of its own betas and release candidates.
 
 - Switch between a dropdown, a list or a compact row in the sidebar and hide modules you do not use.
 - Preview blocks beside the insert menu in notes.
+- Empty pages have their own icon in the sidebar and on the Notes page.
 
 ## 0.9.5
 

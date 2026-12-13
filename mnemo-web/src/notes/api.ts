@@ -14,7 +14,7 @@ import type {
   UpdateNoteMetadataDto,
 } from "@/api/types"
 import { invalidateLibrary } from "@/library/keys"
-import { movesNote, syncNoteMetadata } from "@/notes/metadata-cache"
+import { movesNote, syncNoteEmptiness, syncNoteMetadata } from "@/notes/metadata-cache"
 import type { TrashActionDto } from "@/trash/types"
 
 // A move changes the order and breadcrumbs below it, so most writes invalidate the whole tree.
@@ -255,6 +255,7 @@ export function useNoteContentCommitter() {
       client.setQueryData<NoteDto>(noteKey(id), (previous) =>
         previous ? { ...previous, blocks: body.blocks, ver: result.ver, modifiedAt } : previous,
       )
+      if (syncNoteEmptiness(client, noteListKey, id, body.blocks)) invalidateLibrary(client)
       // Setting the data cleared the stale mark. Restoring it makes an open note read again after the save.
       if (unsure) void client.invalidateQueries({ queryKey: noteKey(id), exact: true })
     } else {

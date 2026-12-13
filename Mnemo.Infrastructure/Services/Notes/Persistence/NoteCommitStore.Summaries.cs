@@ -30,7 +30,10 @@ public sealed partial class NoteCommitStore : INoteSummaryStore
             json_extract(Value, '$.Emoji') AS Emoji,
             json_extract(Value, '$.Cover') AS Cover,
             json_extract(Value, '$.CoverCrop') AS CoverCrop,
-            json_extract(Value, '$.Tags') AS Tags
+            json_extract(Value, '$.Tags') AS Tags,
+            COALESCE(json_array_length(Value, '$.Blocks'), 0) AS BlockCount,
+            CASE WHEN COALESCE(json_array_length(Value, '$.Blocks'), 0) = 1 THEN json_extract(Value, '$.Blocks') END AS OnlyBlock,
+            COALESCE(trim(json_extract(Value, '$.Content'), char(9, 10, 11, 12, 13, 32)), '') <> '' AS HasLegacyContent
         FROM Storage
         WHERE Key IN (SELECT value FROM json_each($keys))
         """;
@@ -51,6 +54,9 @@ public sealed partial class NoteCommitStore : INoteSummaryStore
     private const int CoverColumn = 12;
     private const int CoverCropColumn = 13;
     private const int TagsColumn = 14;
+    private const int BlockCountColumn = 15;
+    private const int OnlyBlockColumn = 16;
+    private const int HasLegacyContentColumn = 17;
 
     public async Task<IReadOnlyList<NoteSummary>> ReadSummariesAsync(
         IReadOnlyList<string> noteIds,
@@ -126,8 +132,16 @@ public sealed partial class NoteCommitStore : INoteSummaryStore
             ReadOptional(reader, EmojiColumn),
             ReadOptional(reader, CoverColumn),
             ReadOptional(reader, CoverCropColumn),
-            ReadTags(reader, TagsColumn));
+            ReadTags(reader, TagsColumn),
+            ReadIsEmpty(reader));
     }
+
+    private static bool ReadIsEmpty(SqliteDataReader reader) => reader.GetInt32(BlockCountColumn) switch
+    {
+        0 => !reader.GetBoolean(HasLegacyContentColumn),
+        1 => NoteSummary.IsEmptyBody(null, JsonSerializer.Deserialize<List<Block>>(reader.GetString(OnlyBlockColumn))),
+        _ => false,
+    };
 
     private static string? ReadOptional(SqliteDataReader reader, int ordinal) =>
         reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);

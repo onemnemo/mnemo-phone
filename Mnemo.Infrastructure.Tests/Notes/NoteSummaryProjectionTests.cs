@@ -38,6 +38,35 @@ public sealed class NoteSummaryProjectionTests
     }
 
     [Fact]
+    public async Task A_note_is_empty_until_its_body_holds_something()
+    {
+        await using var h = new NoteSidMigrationHarness();
+        await SeedBodyAsync("never opened", null);
+        await SeedBodyAsync("no blocks", []);
+        await SeedBodyAsync("one blank line", [new Block { Spans = [InlineSpan.Plain("  ")] }]);
+        await SeedBodyAsync("one written line", [new Block { Spans = [InlineSpan.Plain("Hello")] }]);
+        await SeedBodyAsync("only a divider", [new Block { Type = BlockType.Divider }]);
+        await SeedBodyAsync("legacy text", null, "old markdown");
+
+        var summaries = await h.Notes.GetAllNoteSummariesAsync();
+        var whole = (await h.Notes.GetAllNotesAsync()).Select(NoteSummary.FromNote).ToList();
+
+        Assert.Equal(
+            ["never opened", "no blocks", "one blank line"],
+            summaries.Where(s => s.IsEmpty).Select(s => s.Title).Order());
+        Assert.Equal(whole.Select(Describe), summaries.Select(Describe));
+
+        Task<Note> SeedBodyAsync(string title, List<Block>? blocks, string content = "") => h.SeedAsync(new Note
+        {
+            Title = title,
+            Blocks = blocks,
+            Content = content,
+            CreatedAt = Utc(2025, 1, 1),
+            ModifiedAt = Utc(2025, 1, 1),
+        });
+    }
+
+    [Fact]
     public async Task A_timestamp_stored_without_a_kind_comes_back_without_one_and_at_the_same_instant()
     {
         await using var h = new NoteSidMigrationHarness();
@@ -218,7 +247,8 @@ public sealed class NoteSummaryProjectionTests
         summary.Emoji ?? "<none>",
         summary.Cover ?? "<none>",
         summary.CoverCrop ?? "<none>",
-        string.Join(",", summary.Tags));
+        string.Join(",", summary.Tags),
+        summary.IsEmpty);
 
     private static DateTime Utc(int year, int month, int day) => new(year, month, day, 12, 0, 0, DateTimeKind.Utc);
 }
