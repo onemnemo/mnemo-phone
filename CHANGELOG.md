@@ -36,6 +36,7 @@ release takes in the sections of its own betas and release candidates.
 - The add icon and add cover buttons show when you hover the cover or the title, not the whole page.
 - The Cram and Test labels at the top of a study session are grey like Review.
 - Decks, Browse cards and folders in the map library show their path in the bar at the top, like pages and maps. Their own back links are gone.
+- The path above an open map starts with Mindmaps, and each part opens the library at that folder. The path above a deck starts with Flashcards and leads back to the deck list.
 - The Pick a style card on a new map no longer has a line of text under its title.
 - A new page starts with an empty name and shows a dimmed "Untitled" placeholder until you type one. A page can now also be named "Untitled" on purpose.
 - The tabs and the bar above a page are quieter. The bar shows the folder and the title, and the map tools no longer have icons.
