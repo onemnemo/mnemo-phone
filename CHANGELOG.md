@@ -34,6 +34,7 @@ release takes in the sections of its own betas and release candidates.
 - The new button at the top of the sidebar opens a menu for a page, deck, map, folder or import. The current module comes first. The plus on a folder opens the same menu and creates the item inside the folder.
 - A page with two or more headings shows a short line for each at its right edge, with the current one lit. Hovering the lines lists the headings, and clicking one jumps to it. In a narrow pane the index moves into a small button with the current heading and how far you have read.
 - The add icon and add cover buttons show when you hover the cover or the title, not the whole page.
+- The Cram and Test labels at the top of a study session are grey like Review.
 - A new page starts with an empty name and shows a dimmed "Untitled" placeholder until you type one. A page can now also be named "Untitled" on purpose.
 - The tabs and the bar above a page are quieter. The bar shows the folder and the title, and the map tools no longer have icons.
 - Mind maps can be added to Favourites from the star above the map or from their menu. They show under Favourites with your pages.
