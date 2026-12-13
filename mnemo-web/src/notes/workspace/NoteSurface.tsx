@@ -176,34 +176,39 @@ export function NoteSurface({
       <PageBarSlot slot="actions">
         <PaneActions note={note} wordCount={wordCount} onMenuOpen={refreshWordCount} measureBandAspect={measureBandAspect} />
       </PageBarSlot>
-      <div ref={scrollRef} className="scroll-thin relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-        <CoverBanner token={note.cover} crop={note.coverCrop} onBandWidth={setBannerWidth} />
-        <div className={cn('mx-auto w-full px-14', coverSet ? 'pt-0' : 'pt-10')} style={{ maxWidth }}>
-          {note.emoji ? (
-            <div className={cn('relative z-10', coverSet ? '-mt-[46px]' : 'mt-2')}>
-              <NoteIcon value={note.emoji} />
-            </div>
-          ) : null}
-          <AddHeaderChrome
-            cover={note.cover}
-            coverCrop={note.coverCrop}
-            hasIcon={Boolean(note.emoji)}
-            onCover={(next) => patch(next)}
-            onIcon={(emoji) => patch({ emoji })}
-            measureBandAspect={measureBandAspect}
-          />
-          <NoteTitle
-            title={note.title}
-            placeholder={nt('Untitled')}
-            onCommit={(next) => patch({ title: next })}
-            elementRef={titleRef}
-            proofing={proofing.active ? titleProofing : null}
-            onEnter={() => {
-              if (!view) return;
-              view.dispatch(view.state.tr.setSelection(Selection.atStart(view.state.doc)));
-              view.focus();
-            }}
-          />
+      <div ref={scrollRef} className="group/scroll scroll-thin relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        {/* Hovering the cover or anything from the title up shows the add icon and add cover buttons. */}
+        <div data-note-head>
+          <CoverBanner token={note.cover} crop={note.coverCrop} onBandWidth={setBannerWidth} />
+        </div>
+        <div className="mx-auto w-full px-14" style={{ maxWidth }}>
+          <div data-note-head className={coverSet ? 'pt-0' : 'pt-10'}>
+            {note.emoji ? (
+              <div className={cn('relative z-10', coverSet ? '-mt-[46px]' : 'mt-2')}>
+                <NoteIcon value={note.emoji} />
+              </div>
+            ) : null}
+            <AddHeaderChrome
+              cover={note.cover}
+              coverCrop={note.coverCrop}
+              hasIcon={Boolean(note.emoji)}
+              onCover={(next) => patch(next)}
+              onIcon={(emoji) => patch({ emoji })}
+              measureBandAspect={measureBandAspect}
+            />
+            <NoteTitle
+              title={note.title}
+              placeholder={nt('Untitled')}
+              onCommit={(next) => patch({ title: next })}
+              elementRef={titleRef}
+              proofing={proofing.active ? titleProofing : null}
+              onEnter={() => {
+                if (!view) return;
+                view.dispatch(view.state.tr.setSelection(Selection.atStart(view.state.doc)));
+                view.focus();
+              }}
+            />
+          </div>
           <NoteTags
             tags={note.tags}
             onAdd={(tag) => void editTags.mutateAsync({ id: noteId, add: [tag] })}

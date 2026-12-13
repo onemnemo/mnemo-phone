@@ -29,7 +29,7 @@ export function AddHeaderChrome({
   const coverSet = hasCover(cover);
 
   return (
-    <div className="mt-3 flex h-7 items-center gap-1 opacity-0 transition-opacity duration-150 hover:opacity-100 has-[button:focus-visible]:opacity-100 group-hover/pane:opacity-100">
+    <div className="mt-3 flex h-7 items-center gap-1 opacity-0 transition-opacity duration-150 hover:opacity-100 has-[button:focus-visible]:opacity-100 has-[[data-state=open]]:opacity-100 group-has-[[data-note-head]:hover]/scroll:opacity-100">
       <EmojiPickerPopover value={null} label={nt('AddIcon')} onChange={onIcon}>
         <button type="button" className={CHROME_BUTTON}>
           <AppIcon name="notes/emoji" size={14} />
