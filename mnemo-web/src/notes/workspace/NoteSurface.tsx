@@ -49,7 +49,7 @@ import { SelectionBands } from '../selection/SelectionBands';
 import { PaneActions } from './PaneActions';
 import { SaveStateIndicator } from './SaveStateIndicator';
 import { useEditorMeasure } from './useEditorMeasure';
-import { IndexChip } from './IndexChip';
+import { NoteIndex } from './NoteIndex';
 import { NodeViewPortals } from '../editor/view/NodeViewPortal';
 import { createPortalRegistry } from '../editor/view/portal-registry';
 
@@ -105,7 +105,7 @@ export function NoteSurface({
   const portals = useMemo(() => createPortalRegistry(), []);
   const viewServices = { ...services, portals };
 
-  const { ref, saveState, view, save, status } = useNoteSession({
+  const { ref, saveState, view, save, status, subscribe } = useNoteSession({
     noteId,
     sid,
     ver,
@@ -231,7 +231,7 @@ export function NoteSurface({
       ) : null}
       {chromeView ? (
         <>
-          <IndexChip view={chromeView} registry={registry} scrollRef={scrollRef} />
+          <NoteIndex view={chromeView} registry={registry} scrollRef={scrollRef} paneRef={paneRef} subscribe={subscribe} />
           <BlockSelectionOverlay view={chromeView} registry={registry} paneRef={paneRef} scrollRef={scrollRef} />
           <SelectionBands view={chromeView} registry={registry} scrollRef={scrollRef} />
           <BlockSelectionAnnouncer view={chromeView} />

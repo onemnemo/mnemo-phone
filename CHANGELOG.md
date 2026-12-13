@@ -32,6 +32,7 @@ release takes in the sections of its own betas and release candidates.
 - Folders in the sidebar no longer show how many items they hold.
 - Hovering a sidebar row shows a button for its menu. Pages also get a button that adds a page inside.
 - The new button at the top of the sidebar opens a menu for a page, deck, map, folder or import. The current module comes first. The plus on a folder opens the same menu and creates the item inside the folder.
+- A page with two or more headings shows a short line for each at its right edge, with the current one lit. Hovering the lines lists the headings, and clicking one jumps to it. In a narrow pane the index moves into a small button with the current heading and how far you have read.
 - The tabs and the bar above a page are quieter. The bar shows the folder and the title, and the map tools no longer have icons.
 - Mind maps can be added to Favourites from the star above the map or from their menu. They show under Favourites with your pages.
 
