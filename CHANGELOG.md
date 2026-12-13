@@ -25,6 +25,7 @@ release takes in the sections of its own betas and release candidates.
 ### Changed
 
 - The sidebar no longer lists Study, Trash and Import. Study is on Home and Import is on the Notes, Flashcards and Mindmaps pages. To open Trash, type > in search and choose Trash.
+- Folders in the sidebar no longer show how many items they hold.
 
 ## 0.9.5
 
