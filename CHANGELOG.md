@@ -30,7 +30,8 @@ release takes in the sections of its own betas and release candidates.
 
 - The sidebar no longer lists Study, Trash and Import. Study is on Home. Trash and Import are in the profile menu.
 - Folders in the sidebar no longer show how many items they hold.
-- Hovering a sidebar row shows a button for its menu. Folders and pages also get a button that adds a page inside.
+- Hovering a sidebar row shows a button for its menu. Pages also get a button that adds a page inside.
+- The new button at the top of the sidebar opens a menu for a page, deck, map, folder or import. The current module comes first. The plus on a folder opens the same menu and creates the item inside the folder.
 - The tabs and the bar above a page are quieter. The bar shows the folder and the title, and the map tools no longer have icons.
 - Mind maps can be added to Favourites from the star above the map or from their menu. They show under Favourites with your pages.
 
