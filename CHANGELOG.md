@@ -31,6 +31,7 @@ release takes in the sections of its own betas and release candidates.
 - The sidebar no longer lists Study, Trash and Import. Study is on Home. Trash and Import are in the profile menu.
 - Folders in the sidebar no longer show how many items they hold.
 - The tabs and the bar above a page are quieter. The bar shows the folder and the title, and the map tools no longer have icons.
+- Mind maps can be added to Favourites from the star above the map or from their menu. They show under Favourites with your pages.
 
 ## 0.9.5
 
