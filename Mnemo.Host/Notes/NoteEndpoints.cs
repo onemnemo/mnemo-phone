@@ -15,7 +15,6 @@ namespace Mnemo.Host.Notes;
 // Every route is closed until the sid migration completes.
 public static class NoteEndpoints
 {
-    private const string DefaultTitle = "Untitled";
 
     public static void MapNotes(this IEndpointRouteBuilder endpoints)
     {
@@ -51,7 +50,7 @@ public static class NoteEndpoints
             var existing = await notes.GetAllNoteSummariesAsync().ConfigureAwait(false);
             var note = new Note
             {
-                Title = Blank(body.Title) ?? DefaultTitle,
+                Title = body.Title?.Trim() ?? string.Empty,
                 FolderId = folderId,
                 ParentNoteId = parentNoteId,
                 Order = NoteTree.NextNoteOrder(existing, folderId),
@@ -73,9 +72,10 @@ public static class NoteEndpoints
             if (await notes.GetNoteAsync(id).ConfigureAwait(false) is null)
                 return Results.NotFound(new ErrorDto("unknown_note", $"No note '{id}'."));
 
-            var title = body.Title?.Trim();
-            if (string.IsNullOrEmpty(title))
+            // An empty title is allowed. The app shows a placeholder name for it.
+            if (body.Title is null)
                 return Results.BadRequest(new ErrorDto("invalid_name", "A note title is required."));
+            var title = body.Title.Trim();
 
             var folderId = Blank(body.FolderId);
             var folders = (await folderService.GetAllFoldersAsync().ConfigureAwait(false)).ToList();
