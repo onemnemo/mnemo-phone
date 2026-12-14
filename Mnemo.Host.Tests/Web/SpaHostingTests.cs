@@ -70,7 +70,8 @@ public sealed class SpaHostingTests
     {
         var document = Load(BuiltIndexHtml);
 
-        // The tests only run on a desktop; the Android value comes from the same OS check.
+        // The tests only run on a desktop. Android and iOS come from the same OS checks.
+        Assert.Equal("desktop", SpaHosting.ResolvePlatform());
         Assert.Contains("window.__MNEMO_PLATFORM__ = \"desktop\"", document.Html, StringComparison.Ordinal);
     }
 
