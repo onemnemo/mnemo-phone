@@ -1832,5 +1832,23 @@
     "AgoMinutes": "{0}m",
     "AgoHours": "{0}h",
     "AgoDays": "{0}d"
+  },
+  "Phone": {
+    "Sections": "Sections",
+    "All": "All",
+    "Join": "{0}, {1}",
+    "KindNote": "Note",
+    "KindDeck": "Deck",
+    "KindMap": "Map",
+    "GroupToday": "Today",
+    "GroupWeek": "Previous 7 days",
+    "GroupMonth": "Previous 30 days",
+    "GroupEarlier": "Earlier",
+    "DueCountOne": "{0} due",
+    "DueCountMany": "{0} due",
+    "FolderCreated": "Folder created",
+    "SomeFailed": "Some items could not be loaded.",
+    "Folders": "Folders",
+    "Loading": "Loading"
   }
 }

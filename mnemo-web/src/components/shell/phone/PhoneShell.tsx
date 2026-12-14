@@ -1,0 +1,118 @@
+import { useMemo, useRef, useState, type UIEvent } from "react"
+
+import { forgetRouteMemory } from "@/app/route-memory"
+import { useHashRoute, navigate } from "@/app/router"
+import { resolveRoute } from "@/app/routes"
+import { canStep } from "@/app/tabs/model"
+import { tabs, useTabs } from "@/app/tabs/store"
+import { RouteErrorBoundary } from "@/components/error/RouteErrorBoundary"
+import { AppIcon } from "@/components/icon/AppIcon"
+import { MODES } from "@/components/shell/sidebar/navigation"
+import { ToastHost } from "@/components/shell/ToastHost"
+import { useT } from "@/i18n/useT"
+import { readPhoneStyle } from "@/lib/form-factor"
+import { useTrail } from "@/nav/trail"
+
+import { PhoneDock } from "./PhoneDock"
+import { PhoneHeader } from "./PhoneHeader"
+import { PhoneDecks, PhoneHome, PhoneMaps, PhoneNotes } from "./PhoneSections"
+import { parentSectionOf, sectionOf, sectionRoute } from "./sections"
+import "./phone.css"
+
+// Section screens get the header and the dock. Items open full screen with a back bar.
+export function PhoneShell() {
+  const hash = useHashRoute()
+  const resolved = useMemo(() => resolveRoute(hash), [hash])
+  const section = sectionOf(resolved.key, resolved.params)
+
+  return (
+    <div className="phone-shell relative h-dvh overflow-hidden bg-canvas" data-phone-style={readPhoneStyle()}>
+      {section ? (
+        <SectionScreen key={section} section={section} />
+      ) : (
+        <ItemScreen hash={hash} resolved={resolved} />
+      )}
+      <div className="phone-toasts pointer-events-none absolute inset-x-0 top-0">
+        <ToastHost />
+      </div>
+    </div>
+  )
+}
+
+type Resolved = ReturnType<typeof resolveRoute>
+
+type Section = NonNullable<ReturnType<typeof sectionOf>>
+
+const SCREENS: Record<Section, (props: { title: string | null }) => React.JSX.Element> = {
+  home: PhoneHome,
+  notes: PhoneNotes,
+  decks: PhoneDecks,
+  maps: PhoneMaps,
+}
+
+function Screen({ section, title }: { section: Section; title: string | null }) {
+  const Body = SCREENS[section]
+  return <Body title={title} />
+}
+
+function SectionScreen({ section }: { section: Section }) {
+  const t = useT()
+  const style = readPhoneStyle()
+  const scroller = useRef<HTMLElement>(null)
+  const last = useRef(0)
+  const [compact, setCompact] = useState(false)
+  const [folded, setFolded] = useState(false)
+  const entry = MODES.find((mode) => mode.value === section)
+  const title = entry ? t("Sidebar", entry.label) : ""
+
+  // The dock folds while the list moves down and comes back on the way up.
+  const onScroll = (event: UIEvent<HTMLElement>) => {
+    const el = event.currentTarget
+    const y = el.scrollTop
+    const max = el.scrollHeight - el.clientHeight
+    setCompact(style === "ios" && y > 44)
+    if (y < 24) setFolded(false)
+    else if (y > last.current + 4 && y < max - 2) setFolded(true)
+    else if (y < last.current - 8) setFolded(false)
+    if (Math.abs(y - last.current) > 4 || y < 24) last.current = y
+  }
+
+  const toTop = () => scroller.current?.scrollTo({ top: 0, behavior: "smooth" })
+
+  return (
+    <>
+      <div data-phone-behind className="contents">
+        <PhoneHeader style={style} title={title} compact={compact} />
+      </div>
+      <main ref={scroller} onScroll={onScroll} data-phone-behind className="phone-section-scroll h-full overflow-y-auto">
+        <Screen section={section} title={style === "ios" ? title : null} />
+      </main>
+      <div aria-hidden className="phone-bottom-fade pointer-events-none fixed inset-x-0 bottom-0 z-10" data-folded={folded || undefined} />
+      <PhoneDock section={section} folded={folded} onReselect={toTop} />
+    </>
+  )
+}
+
+function ItemScreen({ hash, resolved }: { hash: string; resolved: Resolved }) {
+  const t = useT()
+  const trail = useTrail()
+  const canBack = useTabs((state) => canStep(state, -1))
+  const title = trail?.[trail.length - 1]?.label ?? ""
+  const back = () => (canBack ? tabs.back() : navigate(sectionRoute(parentSectionOf(resolved.key))))
+
+  return (
+    <div className="flex h-full flex-col pt-[var(--phone-inset-top)]">
+      <header className="flex h-11 shrink-0 items-center gap-1 px-2">
+        <button type="button" aria-label={t("Common", "Back")} onClick={back} className="grid size-11 place-items-center rounded-full text-ink active:bg-frame-hover">
+          <AppIcon name="common/chevron-left" size={24} />
+        </button>
+        <div className="min-w-0 flex-1 truncate pr-11 text-center text-[17px] font-semibold text-ink">{title}</div>
+      </header>
+      <main className="phone-item min-h-0 flex-1 overflow-y-auto">
+        <RouteErrorBoundary hash={hash} routeKey={resolved.key} onCatch={forgetRouteMemory}>
+          {resolved.element}
+        </RouteErrorBoundary>
+      </main>
+    </div>
+  )
+}

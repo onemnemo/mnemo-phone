@@ -1,0 +1,228 @@
+.phone-shell {
+  --phone-inset-top: env(safe-area-inset-top, 0px);
+  --phone-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --phone-dock-bottom: max(14px, calc(var(--phone-inset-bottom) - 6px));
+  -webkit-tap-highlight-color: transparent;
+}
+
+.phone-shell[data-phone-style="ios"] .phone-section-scroll {
+  padding-top: calc(var(--phone-inset-top) + 44px);
+}
+
+.phone-shell[data-phone-style="android"] .phone-section-scroll {
+  padding-top: calc(var(--phone-inset-top) + 72px);
+}
+
+.phone-toasts {
+  bottom: var(--phone-inset-bottom);
+}
+
+/* Toasts sit above the dock on the list screens. */
+.phone-shell:has(.phone-dock) .phone-toasts {
+  bottom: calc(var(--phone-dock-bottom) + 64px);
+}
+
+.phone-large-title {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 41px;
+  letter-spacing: 0.34px;
+}
+
+.phone-top-fade {
+  background: linear-gradient(var(--canvas) 70%, transparent);
+}
+
+.phone-bottom-fade {
+  height: calc(var(--phone-inset-bottom) + 100px);
+  background: linear-gradient(transparent, var(--canvas) 70%);
+  transition: height var(--duration-slow) var(--ease-out);
+}
+
+.phone-bottom-fade[data-folded] {
+  height: calc(var(--phone-inset-bottom) + 62px);
+}
+
+.phone-hscroll {
+  scrollbar-width: none;
+}
+
+.phone-hscroll::-webkit-scrollbar {
+  display: none;
+}
+
+.phone-hscroll::after {
+  content: "";
+  flex: 0 0 10px;
+}
+
+/* The dock narrows to the Create button alone while folded. */
+.phone-dock {
+  width: calc(100% - 32px);
+  max-width: 560px;
+  transition: width 420ms var(--ease-out);
+}
+
+.phone-dock[data-folded] {
+  width: 60px;
+}
+
+.phone-dock-grid {
+  width: min(calc(100vw - 32px), 560px);
+  transition: opacity 200ms, transform 300ms var(--ease-out);
+}
+
+.phone-dock[data-folded] .phone-dock-grid {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.phone-dock-create {
+  width: 78px;
+  height: 46px;
+  transform: translate(-50%, -50%);
+  transition: width 420ms var(--ease-out), height 420ms var(--ease-out), transform 300ms var(--ease-spring);
+}
+
+.phone-dock-create:active {
+  transform: translate(-50%, -50%) scale(0.92);
+}
+
+.phone-dock[data-folded] .phone-dock-create {
+  width: 46px;
+}
+
+@media (min-width: 600px) {
+  .phone-dock {
+    right: 50%;
+    transform: translateX(50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-shell *,
+  .phone-shell *::before,
+  .phone-shell *::after {
+    transition: none !important;
+  }
+}
+
+.phone-dock[data-menu-open] {
+  width: 60px;
+}
+
+.phone-dock[data-menu-open] .phone-dock-grid {
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
+}
+
+.phone-dock[data-menu-open] .phone-dock-create {
+  width: 46px;
+}
+
+.phone-dock-plus {
+  transition: transform 450ms var(--ease-spring);
+}
+
+.phone-dock[data-menu-open] .phone-dock-plus {
+  transform: rotate(135deg);
+}
+
+.phone-wheel-scrim {
+  background: var(--scrim);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms;
+}
+
+.phone-wheel-scrim[data-open] {
+  opacity: 1;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.phone-wheel {
+  right: 46px;
+  bottom: calc(var(--phone-dock-bottom) + 30px);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.phone-wheel[data-open] {
+  pointer-events: auto;
+}
+
+.phone-wheel-item {
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  color: var(--c);
+  opacity: 0;
+  transform: translate(0, 0) scale(0.3);
+  transition: transform 320ms var(--ease-out), opacity 200ms, background 200ms, box-shadow 200ms;
+  transition-delay: calc((var(--last) - var(--i)) * 22ms);
+}
+
+.phone-wheel-item svg {
+  transition: transform 300ms var(--ease-spring);
+}
+
+.phone-wheel-label {
+  right: calc(100% + 14px);
+  transform: translateY(-50%) rotate(var(--r));
+  transform-origin: right center;
+  opacity: 0;
+  transition: opacity 200ms, color 200ms, border-color 200ms, background 200ms, transform 300ms var(--ease-spring);
+}
+
+.phone-wheel[data-open] .phone-wheel-item {
+  opacity: 1;
+  transform: translate(var(--x), var(--y)) scale(1);
+  transition: transform 550ms var(--ease-spring), opacity 220ms, background 200ms, box-shadow 200ms;
+  transition-delay: calc(var(--i) * 40ms);
+}
+
+.phone-wheel[data-open] .phone-wheel-label {
+  opacity: 1;
+  transition-delay: calc(var(--i) * 40ms + 120ms), 0s, 0s, 0s, 0s;
+}
+
+.phone-wheel-item[data-hot] {
+  background: color-mix(in oklch, var(--c) 18%, var(--surface-float));
+  box-shadow: 0 0 0 1.5px var(--c);
+}
+
+.phone-wheel[data-open] .phone-wheel-item[data-hot] {
+  transform: translate(var(--x), var(--y)) scale(1.1);
+  transition-delay: 0s;
+}
+
+.phone-wheel-item[data-hot] svg {
+  transform: scale(1.08) rotate(-6deg);
+}
+
+.phone-wheel-item[data-hot] .phone-wheel-label {
+  color: var(--ink);
+  background: var(--surface-float);
+  border-color: var(--line);
+  transform: translateY(-50%) translateX(-4px);
+}
+
+.phone-wheel[data-dragging] .phone-wheel-item:not([data-hot]) {
+  opacity: 0.55;
+}
+
+.phone-wheel[data-picked] .phone-wheel-item[data-hot] {
+  transform: translate(var(--x), var(--y)) scale(1.22) !important;
+  opacity: 0;
+  transition: transform 300ms var(--ease-out), opacity 250ms 80ms !important;
+}
+
+@media (min-width: 600px) {
+  .phone-wheel {
+    right: calc(50% - 30px);
+  }
+}
