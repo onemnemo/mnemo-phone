@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
+    <ApplicationId>one.mnemo</ApplicationId>
+    <ApplicationTitle>Mnemo</ApplicationTitle>
+    <!-- Apple takes at most three numbers and no prerelease suffix. -->
+    <ApplicationDisplayVersion>$(VersionPrefix)</ApplicationDisplayVersion>
+    <!-- CFBundleVersion must rise with every upload of one version. -->
+    <IosBuildNumber Condition="'$(IosBuildNumber)' == ''">1</IosBuildNumber>
+    <ApplicationVersion>$(IosBuildNumber)</ApplicationVersion>
+    <CodesignEntitlements>Entitlements.plist</CodesignEntitlements>
+    <!-- iOS forbids JIT. Everything is compiled ahead of time and the interpreter runs only the
+         code that cannot be, such as compiled expression trees. -->
+    <UseInterpreter>true</UseInterpreter>
+    <MtouchInterpreter>-all</MtouchInterpreter>
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <!-- ASP.NET Core has no iOS runtime pack. As on Android, its managed assemblies come from the
+         Linux arm64 pack of the same servicing version. -->
+    <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
+    <SpaDistDir Condition="'$(SpaDistDir)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', 'mnemo-web', 'dist'))</SpaDistDir>
+    <TypstRuntimeDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', 'Mnemo.Host', 'TypstRuntime'))</TypstRuntimeDir>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <AspNetCorePackVersion>$(BundledNETCoreAppPackageVersion)</AspNetCorePackVersion>
+    <AspNetCorePackDir>$(NuGetPackageRoot)microsoft.aspnetcore.app.runtime.linux-arm64/$(AspNetCorePackVersion)/runtimes/linux-arm64/lib/net10.0/</AspNetCorePackDir>
+    <NoWarn>$(NoWarn);CS8012</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageDownload Include="Microsoft.AspNetCore.App.Runtime.linux-arm64" Version="[$(AspNetCorePackVersion)]" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(NuGetPackageRoot)' != ''">
+    <_AspNetDll Include="$(AspNetCorePackDir)*.dll"
+                Exclude="$(AspNetCorePackDir)Microsoft.AspNetCore.Server.IIS*.dll;$(AspNetCorePackDir)Microsoft.AspNetCore.Server.HttpSys.dll" />
+    <Reference Include="@(_AspNetDll)" Private="true" />
+  </ItemGroup>
+  <Target Name="CheckAspNetCore" BeforeTargets="ResolveAssemblyReferences" Condition="'@(_AspNetDll)' == ''">
+    <Error Text="No ASP.NET Core assemblies at $(AspNetCorePackDir). Run a restore so the pinned runtime pack is downloaded." />
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mnemo.Host\Mnemo.Host.csproj" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
+  </ItemGroup>
+
+  <!-- The web build, dictionaries and Typst assets ship read-only inside the app bundle. -->
+  <ItemGroup>
+    <BundleResource Include="$(SpaDistDir)**\*" LogicalName="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('$(SpaDistDir)')" />
+    <BundleResource Include="..\Mnemo.Infrastructure\Dictionaries\Proofing\**\*" LogicalName="content/Dictionaries/Proofing/%(RecursiveDir)%(Filename)%(Extension)" />
+    <BundleResource Include="$(TypstRuntimeDir)typst-packages\**\*" LogicalName="content/TypstRuntime/typst-packages/%(RecursiveDir)%(Filename)%(Extension)" />
+    <BundleResource Include="$(TypstRuntimeDir)fonts\**\*" LogicalName="content/TypstRuntime/fonts/%(RecursiveDir)%(Filename)%(Extension)" />
+    <BundleResource Include="..\LICENSE;..\NOTICE;..\THIRD-PARTY-NOTICES" LogicalName="%(Filename)%(Extension)" />
+    <BundleResource Include="..\LICENSES\**\*" LogicalName="licenses/%(RecursiveDir)%(Filename)%(Extension)" />
+    <BundleResource Include="PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
+  </ItemGroup>
+
+  <Target Name="DropDesktopOnlyFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+        Condition="$([System.String]::Copy('%(Filename)').StartsWith('PhotinoX.Native'))
+                Or $([System.String]::Copy('%(RelativePath)').Contains('Dictionaries/Spellcheck'))
+                Or $([System.String]::Copy('%(RelativePath)').Contains('Dictionaries\Spellcheck'))" />
+    </ItemGroup>
+  </Target>
+  <Target Name="WarnNoSpa" BeforeTargets="Build" Condition="!Exists('$(SpaDistDir)')">
+    <Warning Text="No web build at $(SpaDistDir). Run npm run build in mnemo-web first." />
+  </Target>
+</Project>
