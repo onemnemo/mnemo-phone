@@ -11,6 +11,9 @@ vi.mock("@/lib/platform", () => ({
   get isAndroid() {
     return platform.android
   },
+  get isPhoneApp() {
+    return platform.android
+  },
 }))
 
 const REGISTRY = fileURLToPath(
