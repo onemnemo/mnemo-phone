@@ -37,11 +37,11 @@ public sealed class VelopackUpdateService : IUpdateService, IDisposable
     private readonly SemaphoreSlim _seedGate = new(1, 1);
     private bool _channelSeeded;
 
-    // Android installs and updates through the store, so Velopack has nothing to manage there.
+    // Android and iOS install and update through their stores, so Velopack has nothing to manage there.
     private readonly bool _platformUpdates;
 
     public VelopackUpdateService(ILoggerService logger, ISettingsService settings)
-        : this(logger, settings, platformUpdates: !OperatingSystem.IsAndroid())
+        : this(logger, settings, platformUpdates: !OperatingSystem.IsAndroid() && !OperatingSystem.IsIOS())
     {
     }
 

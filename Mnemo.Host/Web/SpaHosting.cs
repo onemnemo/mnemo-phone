@@ -39,12 +39,14 @@ public static class SpaHosting
             insertAt,
             $"<script nonce=\"{nonce}\">window.__MNEMO_TOKEN__ = \"{bearerToken}\"; " +
             $"window.__MNEMO_ENGINE__ = \"{engine}\"; " +
-            $"window.__MNEMO_PLATFORM__ = \"{(OperatingSystem.IsAndroid() ? "android" : "desktop")}\";</script>");
+            $"window.__MNEMO_PLATFORM__ = \"{ResolvePlatform()}\";</script>");
 
         return new SpaDocument(templated, BuildPolicy(nonce));
     }
 
     internal static string ResolveEngine() => OperatingSystem.IsWindows() || OperatingSystem.IsAndroid() ? "chromium" : "webkit";
+
+    internal static string ResolvePlatform() => OperatingSystem.IsAndroid() ? "android" : OperatingSystem.IsIOS() ? "ios" : "desktop";
 
     /// <summary>Per launch rather than per response because the page is templated once at startup.</summary>
     private static string CreateNonce() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
