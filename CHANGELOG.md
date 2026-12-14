@@ -39,6 +39,7 @@ release takes in the sections of its own betas and release candidates.
 - The path above an open map starts with Mindmaps, and each part opens the library at that folder. The path above a deck starts with Flashcards and leads back to the deck list.
 - Editing a card that cannot be loaded now says so instead of doing nothing.
 - The Review item in the study and deck menus uses the same play icon as the Study button.
+- The app has a new icon, a white mark on a dark tile.
 - The Pick a style card on a new map no longer has a line of text under its title.
 - A new page starts with an empty name and shows a dimmed "Untitled" placeholder until you type one. A page can now also be named "Untitled" on purpose.
 - The tabs and the bar above a page are quieter. The bar shows the folder and the title, and the map tools no longer have icons.
