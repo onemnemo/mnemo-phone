@@ -1,0 +1,238 @@
+# Builds the iOS app on a macOS runner, by hand only. The simulator job needs no secrets: it
+# builds for the simulator, launches the app and keeps a screenshot and the log. The simulator
+# may run code the device must compile ahead of time, so only the device build proves AOT. The
+# device job builds a development IPA signed with the secrets below, for registered test phones.
+# Its build log is not kept, since it would record the signing identity.
+#
+# Secrets for the device job:
+#   IOS_DEV_CERT_P12      base64 of an Apple Development certificate with its private key (.p12)
+#   IOS_DEV_CERT_PASSWORD password of that .p12
+#   IOS_DEV_PROFILE       base64 of a Development provisioning profile for one.mnemo that lists the test devices
+#   APPLE_TEAM_ID         the ten character team id
+
+name: iOS dev build
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: "Also build a signed development IPA"
+        type: boolean
+        default: false
+      build_number:
+        description: "CFBundleVersion, a whole number raised for each upload of one version"
+        type: string
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-dev-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Kept in step with ci.yml and release.yml.
+          node-version: "24.11.1"
+          cache: npm
+          cache-dependency-path: mnemo-web/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      # The runner image also has a newer SDK, which would win without a global.json and pull
+      # ASP.NET Core packs built for that runtime.
+      - name: Pin the .NET 10 SDK
+        run: |
+          sdk="$(dotnet --list-sdks | awk '/^10\./ {print $1}' | sort -V | tail -n 1)"
+          dotnet new globaljson --sdk-version "$sdk" --roll-forward disable
+          dotnet --version
+
+      # The ios workload names the Xcode it needs, and a newer one can fail the build. This takes the
+      # newest stable Xcode 26. If the workload rejects it, pin the matching Xcode_26.x.app here.
+      - name: Pick Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -n 1)"
+          xcodebuild -version
+      - name: Show the toolchain
+        run: dotnet --info | head -n 30
+
+      - name: Install the iOS workload
+        run: dotnet workload install ios
+
+      - name: Build the web app
+        working-directory: mnemo-web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build for the simulator
+        run: dotnet build Mnemo.iOS/Mnemo.iOS.csproj -c Debug -f net10.0-ios -r iossimulator-arm64 -bl:ios-sim.binlog
+
+      - name: Launch on a simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          device="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          app="$(find Mnemo.iOS/bin/Debug/net10.0-ios/iossimulator-arm64 -maxdepth 1 -name '*.app' | head -n 1)"
+          xcrun simctl install "$device" "$app"
+          xcrun simctl spawn "$device" log stream --style compact --predicate 'process == "Mnemo.iOS" OR process == "Mnemo"' > sim.log 2>&1 &
+          logger=$!
+          xcrun simctl launch "$device" one.mnemo
+          # The screenshot shows whether the page loaded within this time.
+          sleep 45
+          xcrun simctl io "$device" screenshot sim-launch.png
+          kill "$logger" || true
+
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator
+          path: |
+            sim-launch.png
+            sim.log
+            ios-sim.binlog
+          if-no-files-found: ignore
+          retention-days: 14
+
+  device:
+    if: inputs.device
+    needs: simulator
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.11.1"
+          cache: npm
+          cache-dependency-path: mnemo-web/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      # The runner image also has a newer SDK, which would win without a global.json and pull
+      # ASP.NET Core packs built for that runtime.
+      - name: Pin the .NET 10 SDK
+        run: |
+          sdk="$(dotnet --list-sdks | awk '/^10\./ {print $1}' | sort -V | tail -n 1)"
+          dotnet new globaljson --sdk-version "$sdk" --roll-forward disable
+          dotnet --version
+
+      # The ios workload names the Xcode it needs, and a newer one can fail the build. This takes the
+      # newest stable Xcode 26. If the workload rejects it, pin the matching Xcode_26.x.app here.
+      - name: Pick Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -n 1)"
+          xcodebuild -version
+
+      - name: Install the iOS workload
+        run: dotnet workload install ios
+
+      - name: Build the web app
+        working-directory: mnemo-web
+        run: |
+          npm ci
+          npm run build
+
+      # A throwaway keychain holds the development certificate for this job only.
+      - name: Set up signing
+        id: sign
+        shell: bash
+        env:
+          IOS_DEV_CERT_P12: ${{ secrets.IOS_DEV_CERT_P12 }}
+          IOS_DEV_CERT_PASSWORD: ${{ secrets.IOS_DEV_CERT_PASSWORD }}
+          IOS_DEV_PROFILE: ${{ secrets.IOS_DEV_PROFILE }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          for name in IOS_DEV_CERT_P12 IOS_DEV_CERT_PASSWORD IOS_DEV_PROFILE APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set, and the device build needs it."
+              exit 1
+            fi
+          done
+          kc="$RUNNER_TEMP/mnemo-ios.keychain-db"
+          kcpass="$(uuidgen)"
+          security create-keychain -p "$kcpass" "$kc"
+          echo "keychain=$kc" >> "$GITHUB_OUTPUT"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kcpass" "$kc"
+          printf '%s' "$IOS_DEV_CERT_P12" | base64 --decode > "$RUNNER_TEMP/dev.p12"
+          security import "$RUNNER_TEMP/dev.p12" -k "$kc" -P "$IOS_DEV_CERT_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/dev.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" login.keychain-db
+
+          # The identity carries the account holder's name, so it is masked before anything prints it.
+          identity="$(security find-identity -v -p codesigning "$kc" | grep -o '"Apple Development: [^"]*"' | head -n 1 | tr -d '"' || true)"
+          if [ -z "$identity" ]; then
+            echo "::error::No Apple Development identity in IOS_DEV_CERT_P12."
+            exit 1
+          fi
+          echo "::add-mask::$identity"
+          name_part="${identity#Apple Development: }"
+          echo "::add-mask::$name_part"
+          for word in ${name_part//[()]/ }; do
+            if [ ${#word} -ge 3 ]; then
+              echo "::add-mask::$word"
+            fi
+          done
+          echo "identity=$identity" >> "$GITHUB_OUTPUT"
+
+          profiles="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$profiles"
+          printf '%s' "$IOS_DEV_PROFILE" | base64 --decode > "$RUNNER_TEMP/dev.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/dev.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          uuid="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")"
+          cp "$RUNNER_TEMP/dev.mobileprovision" "$profiles/$uuid.mobileprovision"
+          rm -f "$RUNNER_TEMP/dev.mobileprovision" "$RUNNER_TEMP/profile.plist"
+          echo "profile=$uuid" >> "$GITHUB_OUTPUT"
+
+      - name: Build the development IPA
+        shell: bash
+        env:
+          IDENTITY: ${{ steps.sign.outputs.identity }}
+          PROFILE: ${{ steps.sign.outputs.profile }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          dotnet publish Mnemo.iOS/Mnemo.iOS.csproj -c Release -f net10.0-ios -r ios-arm64 \
+            -p:BuildIpa=true -p:CodesignKey="$IDENTITY" -p:CodesignProvision="$PROFILE" \
+            -p:CodesignTeamId="$APPLE_TEAM_ID" -p:IosBuildNumber="$BUILD_NUMBER"
+          find Mnemo.iOS/bin/Release -name '*.ipa' -exec ls -l {} \;
+
+      - name: Remove the signing files
+        if: always() && steps.sign.outputs.keychain != ''
+        shell: bash
+        env:
+          KEYCHAIN: ${{ steps.sign.outputs.keychain }}
+          PROFILE: ${{ steps.sign.outputs.profile }}
+        run: |
+          security delete-keychain "$KEYCHAIN" || true
+          if [ -n "$PROFILE" ]; then
+            rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE.mobileprovision"
+          fi
+
+      - name: Keep the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-dev-ipa
+          path: Mnemo.iOS/bin/Release/net10.0-ios/ios-arm64/publish/*.ipa
+          if-no-files-found: error
+          retention-days: 14
