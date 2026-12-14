@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 
-import { installAndroidPackageOpen } from "@/app/android-package"
-import { installAndroidPause } from "@/app/android-pause"
+import { installPhonePackageOpen } from "@/app/phone-package"
+import { installPhonePause } from "@/app/phone-pause"
 import { BetaNoticeHost } from "@/app/BetaNoticeHost"
 import { installExitConfirm } from "@/app/exit-confirm"
 import { LaunchChecks } from "@/app/LaunchChecks"
@@ -60,9 +60,9 @@ function App() {
 
   useEffect(() => installUnloadBackstop(), [])
 
-  useEffect(() => installAndroidPause(), [])
+  useEffect(() => installPhonePause(), [])
 
-  useEffect(() => installAndroidPackageOpen(), [])
+  useEffect(() => installPhonePackageOpen(), [])
 
   // Mounted here so the launch check runs even if settings is never opened. The listener subscribes at mount so no status is missed.
   useEffect(() => watchUpdateEvents(), [])

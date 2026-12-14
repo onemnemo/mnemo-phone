@@ -7,12 +7,15 @@ import { useMindmapTransfer } from "@/mindmap/transfer/store"
 import { useNoteTransfer } from "@/notes/transfer/store"
 import { toast } from "@/stores/toast"
 
-import { installAndroidPackageOpen, openIncomingPackage } from "./android-package"
+import { installPhonePackageOpen, openIncomingPackage } from "./phone-package"
 
-const platform = vi.hoisted(() => ({ android: true }))
+const platform = vi.hoisted(() => ({ android: true, ios: false }))
 vi.mock("@/lib/platform", () => ({
   get isAndroid() {
     return platform.android
+  },
+  get isIos() {
+    return platform.ios
   },
 }))
 
@@ -183,7 +186,7 @@ describe("taking the package from the shell", () => {
     const takePackage = vi.fn(() => offered.shift() ?? "")
     ;(window as { MnemoAndroid?: unknown }).MnemoAndroid = { takePackage }
 
-    cleanups.push(installAndroidPackageOpen())
+    cleanups.push(installPhonePackageOpen())
     await vi.waitFor(() => expect(useTransfer.getState().target).not.toBeNull())
     useTransfer.getState().close()
 
@@ -197,21 +200,51 @@ describe("taking the package from the shell", () => {
     platform.android = false
     const takePackage = vi.fn(() => ID)
     ;(window as { MnemoAndroid?: unknown }).MnemoAndroid = { takePackage }
-    cleanups.push(installAndroidPackageOpen())
+    cleanups.push(installPhonePackageOpen())
     expect(window.__mnemoTakePackage).toBeUndefined()
 
     platform.android = true
     delete (window as { MnemoAndroid?: unknown }).MnemoAndroid
-    cleanups.push(installAndroidPackageOpen())
+    cleanups.push(installPhonePackageOpen())
     expect(window.__mnemoTakePackage).toBeUndefined()
     expect(takePackage).not.toHaveBeenCalled()
   })
 
   it("removes its hook when uninstalled", () => {
     ;(window as { MnemoAndroid?: unknown }).MnemoAndroid = { takePackage: () => "" }
-    const uninstall = installAndroidPackageOpen()
+    const uninstall = installPhonePackageOpen()
     expect(window.__mnemoTakePackage).toBeTypeOf("function")
     uninstall()
     expect(window.__mnemoTakePackage).toBeUndefined()
+  })
+})
+
+describe("taking the package from the iOS shell", () => {
+  afterEach(() => {
+    platform.android = true
+    platform.ios = false
+    delete (window as { webkit?: unknown }).webkit
+  })
+
+  it("tells the shell it is ready and opens the id the shell sends", async () => {
+    platform.android = false
+    platform.ios = true
+    serve(package_("flashcards"))
+    const postMessage = vi.fn()
+    ;(window as { webkit?: unknown }).webkit = { messageHandlers: { mnemo: { postMessage } } }
+
+    cleanups.push(installPhonePackageOpen())
+    expect(postMessage).toHaveBeenCalledWith("ready")
+    window.__mnemoOpenPackage!(ID)
+    await vi.waitFor(() => expect(useTransfer.getState().target).not.toBeNull())
+  })
+
+  it("removes its hook when uninstalled", () => {
+    platform.android = false
+    platform.ios = true
+    const uninstall = installPhonePackageOpen()
+    expect(window.__mnemoOpenPackage).toBeTypeOf("function")
+    uninstall()
+    expect(window.__mnemoOpenPackage).toBeUndefined()
   })
 })

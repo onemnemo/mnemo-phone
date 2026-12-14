@@ -10,7 +10,7 @@ import {
 import { AppIcon } from "@/components/icon/AppIcon"
 import { Button } from "@/components/ui/button"
 import { Modal } from "@/components/ui/modal"
-import { isAndroid } from "@/lib/platform"
+import { isPhoneApp } from "@/lib/platform"
 import { useT } from "@/i18n/useT"
 import { formatDateTime } from "@/i18n/date-time"
 import { intlLocale } from "@/i18n/intl-locale"
@@ -109,8 +109,8 @@ export function StorageDataPage() {
 
   return (
     <>
-      {/* Android has no file manager for the host to open a folder in. */}
-      {!isAndroid && (
+      {/* The phones have no file manager for the host to open a folder in. */}
+      {!isPhoneApp && (
         <Section title={t("Settings", "StorageLocationTitle")}>
           <SettingRowShell title={t("Settings", "DataFolder")} description={t("Settings", "DataFolderDescription")}>
             <Button
