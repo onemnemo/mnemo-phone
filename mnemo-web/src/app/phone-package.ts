@@ -1,6 +1,6 @@
 /**
- * Opens a .mnemo file that another Android app handed to Mnemo. The shell stages the file and
- * holds its staging id until the page takes it, and the page runs it through the import dialog
+ * Opens a .mnemo file that another app handed to Mnemo on Android or iOS. The shell stages the file
+ * and holds its staging id until the page takes it, and the page runs it through the import dialog
  * for the kind of package it is. The dialog takes the staged file as it is, so the bytes never
  * travel through the page.
  */
@@ -14,7 +14,7 @@ import { useTransfer } from "@/flashcards/transfer/store"
 import { useI18nStore } from "@/i18n/store"
 import { createTranslate } from "@/i18n/translate"
 import type { TranslateFn } from "@/i18n/types"
-import { isAndroid } from "@/lib/platform"
+import { isAndroid, isIos } from "@/lib/platform"
 import { useMindmapTransfer } from "@/mindmap/transfer/store"
 import { useNoteTransfer } from "@/notes/transfer/store"
 import { toast } from "@/stores/toast"
@@ -23,6 +23,8 @@ declare global {
   interface Window {
     /** Called by the Android shell when it has a file for the page to open. */
     __mnemoTakePackage?: () => void
+    /** Called by the iOS shell with the staging id of a file for the page to open. */
+    __mnemoOpenPackage?: (stagingId: string) => void
   }
 }
 
@@ -96,7 +98,8 @@ export async function openIncomingPackage(stagingId: string): Promise<void> {
   }
 }
 
-export function installAndroidPackageOpen(): () => void {
+export function installPhonePackageOpen(): () => void {
+  if (isIos) return installIosPackageOpen()
   if (!isAndroid) return () => {}
   const bridge = (window as { MnemoAndroid?: Partial<PackageBridge> }).MnemoAndroid
   if (typeof bridge?.takePackage !== "function") return () => {}
@@ -110,5 +113,20 @@ export function installAndroidPackageOpen(): () => void {
   take()
   return () => {
     if (window.__mnemoTakePackage === take) delete window.__mnemoTakePackage
+  }
+}
+
+interface IosBridge {
+  postMessage(message: string): void
+}
+
+// WKWebView has no synchronous bridge, so the shell holds the id until the page says it is ready.
+function installIosPackageOpen(): () => void {
+  const open = (stagingId: string) => void openIncomingPackage(stagingId)
+  window.__mnemoOpenPackage = open
+  const bridge = (window as { webkit?: { messageHandlers?: { mnemo?: Partial<IosBridge> } } }).webkit?.messageHandlers?.mnemo
+  bridge?.postMessage?.("ready")
+  return () => {
+    if (window.__mnemoOpenPackage === open) delete window.__mnemoOpenPackage
   }
 }

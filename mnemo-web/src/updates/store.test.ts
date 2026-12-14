@@ -29,6 +29,9 @@ vi.mock("@/lib/platform", async (importOriginal) => ({
   get isAndroid() {
     return platform.android
   },
+  get isPhoneApp() {
+    return platform.android
+  },
 }))
 
 const { dismissInstalledToast, runLaunchUpdateCheck, useUpdateStore, watchUpdateEvents } = await import("./store")

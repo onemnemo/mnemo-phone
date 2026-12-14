@@ -7,11 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TrafficLights } from "./TrafficLights"
 import { WindowControls } from "./WindowControls"
 
-const platform = vi.hoisted(() => ({ current: "windows" as "mac" | "windows" | "linux", android: false }))
+const platform = vi.hoisted(() => ({ current: "windows" as "mac" | "windows" | "linux", phone: false }))
 vi.mock("@/lib/platform", () => ({
   windowPlatform: () => platform.current,
-  get isAndroid() {
-    return platform.android
+  get isPhoneApp() {
+    return platform.phone
   },
 }))
 
@@ -96,14 +96,14 @@ describe("window buttons", () => {
     expect(labels()).toContain("RestoreTooltip")
   })
 
-  it("draws no window buttons on Android", () => {
+  it("draws no window buttons in the phone apps", () => {
     platform.current = "windows"
-    platform.android = true
+    platform.phone = true
     try {
       mount()
       expect(labels()).toEqual([])
     } finally {
-      platform.android = false
+      platform.phone = false
     }
   })
 })

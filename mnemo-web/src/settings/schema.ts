@@ -1,5 +1,5 @@
 import { NEW_ISSUE_URL, REPOSITORY_URL } from "@/app/links"
-import { isAndroid } from "@/lib/platform"
+import { isPhoneApp } from "@/lib/platform"
 
 import type { SettingsCategory, SettingsRow } from "./types"
 
@@ -335,8 +335,8 @@ export const SETTINGS_SCHEMA: SettingsCategory[] = [
     title: "UpdatesCategoryTitle",
     keywords: ["version", "channel", "beta", "release", "upgrade"],
     section: "app",
-    // The Android app is updated by its store, not by the app.
-    visible: () => !isAndroid,
+    // The phone apps are updated by their stores, not by the app.
+    visible: () => !isPhoneApp,
     groups: [
       {
         id: "Updates",
@@ -515,7 +515,7 @@ const FOLDER_ACTIONS = new Set<string>(["open-log-folder", "open-data-folder"])
 export function isRowHidden(row: SettingsRow, context: { developerGateUnlocked: boolean }): boolean {
   const identity = "key" in row ? row.key : "id" in row ? row.id : undefined
   if (identity === "App.DeveloperMode") return !context.developerGateUnlocked
-  // Android has no file manager for the host to open a folder in.
-  if (isAndroid && row.kind === "action" && row.action !== undefined && FOLDER_ACTIONS.has(row.action)) return true
+  // The phones have no file manager for the host to open a folder in.
+  if (isPhoneApp && row.kind === "action" && row.action !== undefined && FOLDER_ACTIONS.has(row.action)) return true
   return identity !== undefined && UNWIRED_ROW_IDS.has(identity)
 }

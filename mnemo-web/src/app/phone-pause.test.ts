@@ -2,13 +2,16 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { installAndroidPause } from "./android-pause"
+import { installPhonePause } from "./phone-pause"
 import { onShutdown } from "./shutdown"
 
-const platform = vi.hoisted(() => ({ android: true }))
+const platform = vi.hoisted(() => ({ android: true, ios: false }))
 vi.mock("@/lib/platform", () => ({
   get isAndroid() {
     return platform.android
+  },
+  get isIos() {
+    return platform.ios
   },
 }))
 
@@ -17,6 +20,7 @@ const cleanups: (() => void)[] = []
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
   platform.android = true
+  platform.ios = false
 })
 
 function setVisibility(state: DocumentVisibilityState): void {
@@ -24,12 +28,12 @@ function setVisibility(state: DocumentVisibilityState): void {
   document.dispatchEvent(new Event("visibilitychange"))
 }
 
-describe("the Android pause flush", () => {
+describe("the phone pause flush", () => {
   it("waits for every save and leaves a study session running", async () => {
     let finish = () => {}
     const save = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
     const endSession = vi.fn(async () => {})
-    cleanups.push(onShutdown(save), onShutdown(endSession, { onPause: false }), installAndroidPause())
+    cleanups.push(onShutdown(save), onShutdown(endSession, { onPause: false }), installPhonePause())
 
     let done = false
     const flushed = window.__mnemoFlush!().then(() => (done = true))
@@ -45,7 +49,7 @@ describe("the Android pause flush", () => {
 
   it("flushes when the page goes hidden", async () => {
     const save = vi.fn(async () => {})
-    cleanups.push(onShutdown(save), installAndroidPause())
+    cleanups.push(onShutdown(save), installPhonePause())
 
     setVisibility("hidden")
     await Promise.resolve()
@@ -53,10 +57,20 @@ describe("the Android pause flush", () => {
     setVisibility("visible")
   })
 
-  it("installs nothing off Android", () => {
+  it("installs the same flush in the iOS app", async () => {
+    platform.android = false
+    platform.ios = true
+    const save = vi.fn(async () => {})
+    cleanups.push(onShutdown(save), installPhonePause())
+
+    await window.__mnemoFlush!()
+    expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  it("installs nothing on the desktop", () => {
     platform.android = false
     const save = vi.fn(async () => {})
-    cleanups.push(onShutdown(save), installAndroidPause())
+    cleanups.push(onShutdown(save), installPhonePause())
 
     expect(window.__mnemoFlush).toBeUndefined()
     setVisibility("hidden")
