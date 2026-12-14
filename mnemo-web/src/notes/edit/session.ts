@@ -83,6 +83,9 @@ export function createNoteSession(options: NoteSessionOptions): NoteSession {
 
   mounted.view.setProps({
     dispatchTransaction: (tr) => {
+      // ProseMirror's Android backspace workaround dispatches from a 50 ms timer, which can
+      // land after the note closed. The closing save has already been taken, so the change is dropped.
+      if (mounted.view.isDestroyed) return;
       // Synchronously, and deliberately outside the authority's queue, see
       // `dispatchLocal`. A deferred `updateState` desynchronizes the view from
       // the DOM the browser has already changed.

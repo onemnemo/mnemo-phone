@@ -155,6 +155,15 @@ describe('close', () => {
     expect(h.commits).toHaveLength(1);
   });
 
+  it('ignores a transaction a timer dispatches after the note closed', async () => {
+    const h = harness();
+    const view = h.session.view;
+    const late = view.state.tr.insertText('x', 2);
+    await h.session.close();
+    expect(() => view.dispatch(late)).not.toThrow();
+    expect(h.commits).toEqual([]);
+  });
+
   it('releases the editor', async () => {
     const h = harness();
     await h.session.close();
