@@ -122,6 +122,7 @@ describe("count strings outside flashcards", () => {
     expect(one("WidgetStreak", "ReviewsOnDay", { 1: "May 3" })).toBe("1 review on May 3")
     expect(one("WidgetDeck", "CaughtUp")).toBe("Caught up, 1 card")
     expect(one("Settings", "HiddenSettings")).toBe("1 setting is hidden.")
+    expect(one("Phone", "DueCount")).toBe("1 due")
     expect(pluralKey({ one: "ReviewsTotalOne", many: "ReviewsTotalMany" }, 0, "en")).toBe("ReviewsTotalMany")
   })
 

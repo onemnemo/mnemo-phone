@@ -1832,5 +1832,23 @@
     "AgoMinutes": "{0} Min.",
     "AgoHours": "{0} Std.",
     "AgoDays": "{0} T."
+  },
+  "Phone": {
+    "Sections": "Bereiche",
+    "All": "Alle",
+    "Join": "{0}, {1}",
+    "KindNote": "Notiz",
+    "KindDeck": "Stapel",
+    "KindMap": "Karte",
+    "GroupToday": "Heute",
+    "GroupWeek": "Letzte 7 Tage",
+    "GroupMonth": "Letzte 30 Tage",
+    "GroupEarlier": "Älter",
+    "DueCountOne": "{count} fällig",
+    "DueCountMany": "{count} fällig",
+    "FolderCreated": "Ordner erstellt",
+    "SomeFailed": "Einige Einträge konnten nicht geladen werden.",
+    "Folders": "Ordner",
+    "Loading": "Wird geladen"
   }
 }

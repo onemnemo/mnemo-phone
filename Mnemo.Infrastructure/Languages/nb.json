@@ -1832,5 +1832,23 @@
     "AgoMinutes": "{0} min",
     "AgoHours": "{0} t",
     "AgoDays": "{0} d"
+  },
+  "Phone": {
+    "Sections": "Seksjoner",
+    "All": "Alle",
+    "Join": "{0}, {1}",
+    "KindNote": "Notat",
+    "KindDeck": "Kortstokk",
+    "KindMap": "Kart",
+    "GroupToday": "I dag",
+    "GroupWeek": "Siste 7 dager",
+    "GroupMonth": "Siste 30 dager",
+    "GroupEarlier": "Eldre",
+    "DueCountOne": "{count} forfalt",
+    "DueCountMany": "{count} forfalt",
+    "FolderCreated": "Mappe opprettet",
+    "SomeFailed": "Noe kunne ikke lastes inn.",
+    "Folders": "Mapper",
+    "Loading": "Laster inn"
   }
 }

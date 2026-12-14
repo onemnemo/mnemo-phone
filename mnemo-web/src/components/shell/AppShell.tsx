@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { lazy, Suspense, useMemo } from "react"
 
 import { isTransientRoute } from "@/app/tabs/route"
 import { forgetRouteMemory } from "@/app/route-memory"
@@ -16,6 +16,7 @@ import { PageBar } from "@/components/shell/pagebar/PageBar"
 import { PAGE_BAR_HEIGHT } from "@/components/shell/pagebar/page-bar-height"
 import { cn } from "@/lib/utils"
 import { useT } from "@/i18n/useT"
+import { formFactor } from "@/lib/form-factor"
 import { activeNavRoute, navItemForRoute, useNavCategories } from "@/nav/store"
 import { navIcon } from "@/nav/icons"
 import { useTrail, useTrailShowsOnHome, type Crumb } from "@/nav/trail"
@@ -24,8 +25,20 @@ import { SidePeek } from "@/peek/SidePeek"
 import { useSettingValue } from "@/settings/store"
 import { useShellStore } from "@/stores/shell"
 
-// Modules own only the canvas and the breadcrumb trail.
+// Desktop never loads the phone screens.
+const PhoneShell = lazy(() => import("@/components/shell/phone/PhoneShell").then((module) => ({ default: module.PhoneShell })))
+
+// Modules own only the canvas and the breadcrumb trail. The shell is chosen once per launch.
 export function AppShell() {
+  if (formFactor() !== "phone") return <RegularShell />
+  return (
+    <Suspense fallback={<div className="h-dvh bg-canvas" />}>
+      <PhoneShell />
+    </Suspense>
+  )
+}
+
+function RegularShell() {
   const hash = useHashRoute()
   const t = useT()
   const categories = useNavCategories()

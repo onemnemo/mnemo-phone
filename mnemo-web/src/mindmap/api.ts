@@ -289,8 +289,8 @@ export function useMindmapLibrary() {
   return useQuery({ queryKey: mindmapLibraryKey, queryFn: fetchMindmapLibrary })
 }
 
-export function useMindmapListQuery() {
-  return useQuery({ queryKey: mindmapListKey, queryFn: fetchMindmapList })
+export function useMindmapListQuery(enabled = true) {
+  return useQuery({ queryKey: mindmapListKey, queryFn: fetchMindmapList, enabled })
 }
 
 /** Not retried on a 4xx. A map draws with theme defaults while templates load. */

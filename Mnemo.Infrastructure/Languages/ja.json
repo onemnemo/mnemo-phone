@@ -1806,5 +1806,23 @@
     "AgoMinutes": "{0}分",
     "AgoHours": "{0}時間",
     "AgoDays": "{0}日"
+  },
+  "Phone": {
+    "Sections": "セクション",
+    "All": "すべて",
+    "Join": "{0}、{1}",
+    "KindNote": "ノート",
+    "KindDeck": "デッキ",
+    "KindMap": "マップ",
+    "GroupToday": "今日",
+    "GroupWeek": "過去7日間",
+    "GroupMonth": "過去30日間",
+    "GroupEarlier": "それ以前",
+    "DueCountOne": "{count} 枚が期限",
+    "DueCountMany": "{count} 枚が期限",
+    "FolderCreated": "フォルダを作成しました",
+    "SomeFailed": "一部の項目を読み込めませんでした。",
+    "Folders": "フォルダ",
+    "Loading": "読み込み中"
   }
 }

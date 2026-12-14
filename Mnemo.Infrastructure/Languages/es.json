@@ -1832,5 +1832,23 @@
     "AgoMinutes": "{0} min",
     "AgoHours": "{0} h",
     "AgoDays": "{0} d"
+  },
+  "Phone": {
+    "Sections": "Secciones",
+    "All": "Todos",
+    "Join": "{0}, {1}",
+    "KindNote": "Nota",
+    "KindDeck": "Mazo",
+    "KindMap": "Mapa",
+    "GroupToday": "Hoy",
+    "GroupWeek": "Últimos 7 días",
+    "GroupMonth": "Últimos 30 días",
+    "GroupEarlier": "Anteriores",
+    "DueCountOne": "{count} pendiente",
+    "DueCountMany": "{count} pendientes",
+    "FolderCreated": "Carpeta creada",
+    "SomeFailed": "No se pudieron cargar algunos elementos.",
+    "Folders": "Carpetas",
+    "Loading": "Cargando"
   }
 }

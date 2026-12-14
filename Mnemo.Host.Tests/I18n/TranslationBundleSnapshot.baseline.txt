@@ -3,9 +3,9 @@
 # The hash covers every namespace, key and value, so a changed string moves it too.
 
 culture en
-sha256 33c30ba415ff5a86cd82d7f9a5238f52ac1be7a0c30f2aef76e1228379871f4e
-namespaces 37
-keys 2966
+sha256 3bc8d07fef241efd95be650258cd93ae82660b46bc75b845fed86adaa3daa1f1
+namespaces 38
+keys 2982
   App 78
   Common 108
   EmojiPicker 14
@@ -23,6 +23,7 @@ keys 2966
   Onboarding 33
   Overview 43
   Permissions 6
+  Phone 16
   RecentDecks 8
   RecentNotes 8
   Settings 315
@@ -45,9 +46,9 @@ keys 2966
   WidgetToday 13
 
 culture de
-sha256 4e6b4e9357d53d617250f75a3855d62e83931f2ef0f9c017e05fb74d7a87a79f
-namespaces 37
-keys 2966
+sha256 701733ef65bf3648b2a02e9fc108d8778e3c2ddaef2122fa6478ed1950582103
+namespaces 38
+keys 2982
   App 78
   Common 108
   EmojiPicker 14
@@ -65,6 +66,7 @@ keys 2966
   Onboarding 33
   Overview 43
   Permissions 6
+  Phone 16
   RecentDecks 8
   RecentNotes 8
   Settings 315
@@ -87,9 +89,9 @@ keys 2966
   WidgetToday 13
 
 culture es
-sha256 cf259e1182143ca2c08b6b76d93cece8529aebd335ddcc7719e922a33d44c0de
-namespaces 37
-keys 2966
+sha256 ebeca80f0cfc39330395ebc97af4ad855f598817a93320129e865e6f2be29868
+namespaces 38
+keys 2982
   App 78
   Common 108
   EmojiPicker 14
@@ -107,6 +109,7 @@ keys 2966
   Onboarding 33
   Overview 43
   Permissions 6
+  Phone 16
   RecentDecks 8
   RecentNotes 8
   Settings 315
@@ -129,9 +132,9 @@ keys 2966
   WidgetToday 13
 
 culture ja
-sha256 7c408f35c298b75f6b661a813989e69afbf13586116f69d16f422dea42a2d629
-namespaces 37
-keys 2966
+sha256 4fa6b048d3e85beec4d85a1aa6a5c11c40683dba0dbca0586918f44b3327b863
+namespaces 38
+keys 2982
   App 78
   Common 108
   EmojiPicker 14
@@ -149,6 +152,7 @@ keys 2966
   Onboarding 33
   Overview 43
   Permissions 6
+  Phone 16
   RecentDecks 8
   RecentNotes 8
   Settings 315
@@ -171,9 +175,9 @@ keys 2966
   WidgetToday 13
 
 culture nb
-sha256 44b6ee97c2f41e34eeb3923446b59590b1d1f3ffbb6fe1313a487e3b59c1cb3c
-namespaces 37
-keys 2966
+sha256 464c5e6bf8532639e4db509b4f1959bfd93a42e465fb5134801cba65d29c5c0e
+namespaces 38
+keys 2982
   App 78
   Common 108
   EmojiPicker 14
@@ -191,6 +195,7 @@ keys 2966
   Onboarding 33
   Overview 43
   Permissions 6
+  Phone 16
   RecentDecks 8
   RecentNotes 8
   Settings 315
