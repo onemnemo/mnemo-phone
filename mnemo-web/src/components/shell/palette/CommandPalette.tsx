@@ -486,7 +486,7 @@ function PaletteBody() {
           ) : null}
         </div>
 
-        <footer className="flex h-[34px] shrink-0 items-center gap-5 border-t border-line px-[18px] text-[12.5px] text-ink-3">
+        <footer className="flex h-[34px] shrink-0 items-center gap-5 border-t border-line px-[18px] text-[12.5px] text-ink-3 phone:hidden">
           <Hint keys="↑↓">{gs("HintMove")}</Hint>
           <Hint keys="↵">{view.kind === "commands" ? gs("HintRun") : view.kind === "choose" ? gs("HintSelect") : gs("HintOpen")}</Hint>
           {openable ? <Hint keys={isMac ? "⌘ ↵" : "Ctrl ↵"}>{gs("HintNewTab")}</Hint> : null}

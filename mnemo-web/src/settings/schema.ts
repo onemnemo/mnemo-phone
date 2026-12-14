@@ -1,4 +1,5 @@
 import { NEW_ISSUE_URL, REPOSITORY_URL } from "@/app/links"
+import { formFactor } from "@/lib/form-factor"
 import { isPhoneApp } from "@/lib/platform"
 
 import type { SettingsCategory, SettingsRow } from "./types"
@@ -303,6 +304,8 @@ export const SETTINGS_SCHEMA: SettingsCategory[] = [
     keywords: ["shortcut", "shortcuts", "keybind", "keybinds", "hotkey", "hotkeys", "quick actions"],
     section: "app",
     page: "keyboard",
+    // A tablet in the phone app has the regular layout and often a hardware keyboard, so only phones lose the page.
+    visible: () => !(isPhoneApp && formFactor() === "phone"),
     groups: [],
   },
 
@@ -509,6 +512,9 @@ const UNWIRED_ROW_IDS = new Set<string>([
   "App.PerformanceDiagnostics",
 ])
 
+/** Window behaviour a phone app does not have: it never starts with the system and the system closes it. */
+const DESKTOP_ONLY_ROW_IDS = new Set<string>(["App.LaunchAtStartup", "App.ConfirmExit"])
+
 /** The action rows that open a folder in the system file manager. */
 const FOLDER_ACTIONS = new Set<string>(["open-log-folder", "open-data-folder"])
 
@@ -517,5 +523,6 @@ export function isRowHidden(row: SettingsRow, context: { developerGateUnlocked: 
   if (identity === "App.DeveloperMode") return !context.developerGateUnlocked
   // The phones have no file manager for the host to open a folder in.
   if (isPhoneApp && row.kind === "action" && row.action !== undefined && FOLDER_ACTIONS.has(row.action)) return true
+  if (isPhoneApp && identity !== undefined && DESKTOP_ONLY_ROW_IDS.has(identity)) return true
   return identity !== undefined && UNWIRED_ROW_IDS.has(identity)
 }

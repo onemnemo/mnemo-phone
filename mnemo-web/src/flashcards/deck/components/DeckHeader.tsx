@@ -42,7 +42,7 @@ export function DeckHeader({ deck }: { deck: DeckSummaryDto }) {
 
   return (
     <header className="mt-2">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-3">
         <div className="min-w-0">
           <h1 className="flex min-w-0 items-center gap-2 text-[22px] font-semibold tracking-[-0.02em] text-ink">
             <EmojiPickerButton

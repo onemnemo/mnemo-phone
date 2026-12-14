@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type UIEvent } from "react"
+import { useLayoutEffect, useMemo, useRef, useState, type UIEvent } from "react"
 
 import { forgetRouteMemory } from "@/app/route-memory"
 import { useHashRoute, navigate } from "@/app/router"
@@ -16,7 +16,7 @@ import { useTrail } from "@/nav/trail"
 import { PhoneDock } from "./PhoneDock"
 import { PhoneHeader } from "./PhoneHeader"
 import { PhoneDecks, PhoneHome, PhoneMaps, PhoneNotes } from "./PhoneSections"
-import { parentSectionOf, sectionOf, sectionRoute } from "./sections"
+import { hasOwnChrome, parentSectionOf, sectionOf, sectionRoute } from "./sections"
 import "./phone.css"
 
 // Section screens get the header and the dock. Items open full screen with a back bar.
@@ -24,6 +24,14 @@ export function PhoneShell() {
   const hash = useHashRoute()
   const resolved = useMemo(() => resolveRoute(hash), [hash])
   const section = sectionOf(resolved.key, resolved.params)
+
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.dataset.formFactor = "phone"
+    return () => {
+      delete root.dataset.formFactor
+    }
+  }, [])
 
   return (
     <div className="phone-shell relative h-dvh overflow-hidden bg-canvas" data-phone-style={readPhoneStyle()}>
@@ -102,12 +110,14 @@ function ItemScreen({ hash, resolved }: { hash: string; resolved: Resolved }) {
 
   return (
     <div className="flex h-full flex-col pt-[var(--phone-inset-top)]">
-      <header className="flex h-11 shrink-0 items-center gap-1 px-2">
-        <button type="button" aria-label={t("Common", "Back")} onClick={back} className="grid size-11 place-items-center rounded-full text-ink active:bg-frame-hover">
-          <AppIcon name="common/chevron-left" size={24} />
-        </button>
-        <div className="min-w-0 flex-1 truncate pr-11 text-center text-[17px] font-semibold text-ink">{title}</div>
-      </header>
+      {hasOwnChrome(resolved.key) ? null : (
+        <header className="flex h-11 shrink-0 items-center gap-1 px-2">
+          <button type="button" aria-label={t("Common", "Back")} onClick={back} className="grid size-11 place-items-center rounded-full text-ink active:bg-frame-hover">
+            <AppIcon name="common/chevron-left" size={24} />
+          </button>
+          <div className="min-w-0 flex-1 truncate pr-11 text-center text-[17px] font-semibold text-ink">{title}</div>
+        </header>
+      )}
       <main className="phone-item min-h-0 flex-1 overflow-y-auto">
         <RouteErrorBoundary hash={hash} routeKey={resolved.key} onCatch={forgetRouteMemory}>
           {resolved.element}

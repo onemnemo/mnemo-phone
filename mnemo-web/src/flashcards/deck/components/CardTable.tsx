@@ -10,7 +10,7 @@ import { SelectStrip, STRIP_HOVER } from "@/components/ui/select-strip"
 import { useCheckboxDrag } from "@/components/ui/useCheckboxDrag"
 import { useDeckView } from "../store"
 import { CardRow, type CardRowActions } from "./CardRow"
-import { BACK_CELL, ROW_GRID } from "./rowLayout"
+import { BACK_CELL, ROW_GRID, WIDE_CELL } from "./rowLayout"
 
 export function CardTable({
   page,
@@ -61,13 +61,13 @@ export function CardTable({
         <span />
         <span>{fc("ColFront")}</span>
         <span className={BACK_CELL}>{fc("ColBack")}</span>
-        <span>{fc("ColState")}</span>
+        <span className={WIDE_CELL}>{fc("ColState")}</span>
         <button type="button" onClick={toggleDueSort} className="flex items-center justify-end gap-1 hover:text-ink">
           {fc("ColDue")}
           <AppIcon name={sortDescending ? "chevron-down" : "chevron-up"} size={10} />
         </button>
-        <span className="text-right">{fc("ColLapses")}</span>
-        <span />
+        <span className={cn(WIDE_CELL, "text-right")}>{fc("ColLapses")}</span>
+        <span className={WIDE_CELL} />
       </div>
 
       <div role="rowgroup" onPointerDown={startCheckDrag}>

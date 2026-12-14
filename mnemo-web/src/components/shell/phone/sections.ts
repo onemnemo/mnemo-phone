@@ -1,3 +1,4 @@
+import { isSessionRouteKey } from "@/app/tabs/route"
 import { MODES, type Mode } from "@/components/shell/sidebar/navigation"
 
 // The list screens that show the dock. Anything else is an item opened full screen.
@@ -7,6 +8,11 @@ export function sectionOf(routeKey: string, params: readonly string[]): Mode | n
   if (routeKey === "flashcards") return "decks"
   if (routeKey === "mindmap") return params[0] ? null : "maps"
   return null
+}
+
+// Study and test have their own close button, which also ends the session properly.
+export function hasOwnChrome(routeKey: string): boolean {
+  return isSessionRouteKey(routeKey)
 }
 
 // Where Back goes from an item when the tab has no history, such as after a restart.

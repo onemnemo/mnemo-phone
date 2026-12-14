@@ -26,7 +26,7 @@ export function ActionHint({ action, children }: { action: string; children: Rea
 }
 
 export function HintLine({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">{children}</div>
+  return <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 phone:hidden">{children}</div>
 }
 
 /** The mask key only applies to hide-all occlusion cards. */

@@ -7,6 +7,14 @@
 /* The dark variant is bound to the data-theme attribute. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* Set by the phone shell on the root, so screens and portalled dialogs can drop desktop-only parts. */
+@custom-variant phone (&:where([data-form-factor="phone"], [data-form-factor="phone"] *));
+
+/* A phone has no keyboard shortcuts to show. */
+[data-form-factor="phone"] kbd {
+    display: none;
+}
+
 /* The inline option makes utilities reference the live vars so colors re-resolve on theme change. */
 @theme inline {
     --font-sans: var(--font-sans);

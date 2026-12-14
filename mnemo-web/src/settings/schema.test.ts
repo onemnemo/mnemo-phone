@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { isRowHidden, SETTINGS_SCHEMA, visibleCategories } from "./schema"
 import type { SettingsRow } from "./types"
 
-const platform = vi.hoisted(() => ({ android: false }))
+const platform = vi.hoisted(() => ({ android: false, phone: false }))
+vi.mock("@/lib/form-factor", () => ({ formFactor: () => (platform.phone ? "phone" : "regular") }))
 vi.mock("@/lib/platform", () => ({
   get isAndroid() {
     return platform.android
@@ -161,6 +162,7 @@ describe("isRowHidden", () => {
 describe("what Android cannot do", () => {
   afterEach(() => {
     platform.android = false
+    platform.phone = false
   })
   const context = { developerGateUnlocked: true, developerMode: false }
   const logFolder = SETTINGS_SCHEMA.flatMap((c) => c.groups)
@@ -182,8 +184,33 @@ describe("what Android cannot do", () => {
     expect(isRowHidden(reviewPresets, context)).toBe(false)
   })
 
-  it("keeps both on desktop", () => {
-    expect(visibleCategories(context).map((c) => c.id)).toContain("Updates")
+  it("hides the window settings and the keyboard page in the phone apps", () => {
+    platform.android = true
+    platform.phone = true
+    expect(visibleCategories(context).map((c) => c.id)).not.toContain("Keyboard")
+    for (const key of ["App.LaunchAtStartup", "App.ConfirmExit"]) {
+      expect(isRowHidden(rowWithKey(key), context)).toBe(true)
+    }
+    expect(isRowHidden(rowWithKey("App.OpenTo"), context)).toBe(false)
+  })
+
+  it("keeps the keyboard page on a tablet, which has the regular layout", () => {
+    platform.android = true
+    expect(visibleCategories(context).map((c) => c.id)).toContain("Keyboard")
+    expect(isRowHidden(rowWithKey("App.LaunchAtStartup"), context)).toBe(true)
+  })
+
+  it("keeps all of them on desktop", () => {
+    expect(visibleCategories(context).map((c) => c.id)).toEqual(expect.arrayContaining(["Updates", "Keyboard"]))
     expect(isRowHidden(logFolder, context)).toBe(false)
+    expect(isRowHidden(rowWithKey("App.LaunchAtStartup"), context)).toBe(false)
   })
 })
+
+function rowWithKey(key: string): SettingsRow {
+  const row = SETTINGS_SCHEMA.flatMap((c) => c.groups)
+    .flatMap((g) => g.rows)
+    .find((candidate) => "key" in candidate && candidate.key === key)
+  if (!row) throw new Error(`no row ${key}`)
+  return row
+}

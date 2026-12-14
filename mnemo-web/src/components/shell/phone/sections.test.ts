@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { dockSides, parentSectionOf, sectionOf, sectionRoute } from "./sections"
+import { dockSides, hasOwnChrome, parentSectionOf, sectionOf, sectionRoute } from "./sections"
 
 describe("sectionOf", () => {
   it("shows the dock on the four list screens", () => {
@@ -15,6 +15,14 @@ describe("sectionOf", () => {
     expect(sectionOf("mindmap", ["m1"])).toBeNull()
     expect(sectionOf("flashcard-deck", ["d1"])).toBeNull()
     expect(sectionOf("trash", [])).toBeNull()
+  })
+})
+
+describe("hasOwnChrome", () => {
+  it("leaves study and test to their own close button", () => {
+    expect(hasOwnChrome("flashcard-session")).toBe(true)
+    expect(hasOwnChrome("flashcard-test")).toBe(true)
+    expect(hasOwnChrome("flashcard-deck")).toBe(false)
   })
 })
 

@@ -10,6 +10,7 @@ import { canShowMasks, occlusionOf } from "@/flashcards/occlusion/card"
 import { StudyAnnouncer, useStudyAnnouncer } from "@/flashcards/study-announcer"
 import { useT } from "@/i18n/useT"
 import { useLocalActions } from "@/keybinds/local"
+import { formFactor } from "@/lib/form-factor"
 import { dialog } from "@/stores/dialog"
 
 import { fetchCard } from "./api"
@@ -228,7 +229,7 @@ export function SessionPage({
       <SessionTopbar
         session={session}
         active={active}
-        compact={inPanel}
+        compact={inPanel || formFactor() === "phone"}
         onClose={() => void close()}
         tracker={run?.tracker}
         title={run?.between ? fc("StudyAll") : undefined}

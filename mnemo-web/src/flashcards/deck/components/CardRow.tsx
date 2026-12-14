@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils"
 import { StateTag, cardStateKind } from "../../bits"
 import { backCell, dueLabel, frontPreview, typeMarker } from "../cards"
 import { SelectStrip, STRIP_HOVER } from "@/components/ui/select-strip"
-import { BACK_CELL, ROW_GRID } from "./rowLayout"
+import { BACK_CELL, ROW_GRID, WIDE_CELL } from "./rowLayout"
 
 export interface CardRowActions {
   onEdit: (id: string) => void
@@ -112,7 +112,7 @@ export const CardRow = memo(function CardRow({
             {backCell(card.type, card.back, fc("OcclusionNoLabel"))}
           </span>
 
-          <StateTag state={cardStateKind(card, schedule)} />
+          <StateTag state={cardStateKind(card, schedule)} className={WIDE_CELL} />
 
           <span
             className={cn("text-right text-[12.5px]", due.isDue ? "font-medium text-state-due" : "text-ink-2")}
@@ -122,6 +122,7 @@ export const CardRow = memo(function CardRow({
 
           <span
             className={cn(
+              WIDE_CELL,
               "text-right text-[12.5px] tabular-nums",
               leech ? "font-medium text-state-learn" : "text-ink-3",
             )}
@@ -136,6 +137,7 @@ export const CardRow = memo(function CardRow({
             title={fc("EditCard")}
             aria-label={fc("EditCard")}
             className={cn(
+              WIDE_CELL,
               "grid size-7 shrink-0 place-items-center rounded-md text-ink-3 transition-opacity",
               "hover:bg-frame-active hover:text-ink",
               "opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100",

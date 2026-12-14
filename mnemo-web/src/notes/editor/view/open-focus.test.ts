@@ -5,7 +5,7 @@
  * where it is instead.
  */
 
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { createDocumentMapper } from '../mapper/document';
@@ -13,6 +13,9 @@ import { createEditorSchema } from '../schema';
 import { block, span } from '../mapper/fixtures';
 import type { Block } from '../../model/types';
 import { focusNoteOnOpen, initialCaret } from './open-focus';
+
+const layout = vi.hoisted(() => ({ factor: 'regular' as 'phone' | 'regular' }));
+vi.mock('@/lib/form-factor', () => ({ formFactor: () => layout.factor }));
 
 const { schema, registry } = createEditorSchema();
 const mapper = createDocumentMapper(schema, registry);
@@ -23,6 +26,7 @@ beforeAll(() => {
 
 afterEach(() => {
   document.body.replaceChildren();
+  layout.factor = 'regular';
 });
 
 function docOf(blocks: Block[]) {
@@ -157,5 +161,19 @@ describe('taking the keyboard with it', () => {
     const view = mount([block('Text', [span('hello')])]);
     focusNoteOnOpen(view);
     expect(view.hasFocus()).toBe(false);
+  });
+
+  it('leaves a written note without a caret on a phone, where it would raise the keyboard', () => {
+    layout.factor = 'phone';
+    const view = mount([block('Text', [span('hello')])]);
+    focusNoteOnOpen(view);
+    expect(view.hasFocus()).toBe(false);
+  });
+
+  it('still focuses a new, empty note on a phone', () => {
+    layout.factor = 'phone';
+    const view = mount([block('Text', [span('')])]);
+    focusNoteOnOpen(view);
+    expect(view.hasFocus()).toBe(true);
   });
 });

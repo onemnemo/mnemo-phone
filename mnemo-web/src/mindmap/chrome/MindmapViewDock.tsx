@@ -156,7 +156,7 @@ export function MindmapViewDock({
           ref.current = node
         }
       }}
-      className="pointer-events-none absolute right-4 bottom-4 z-40 w-[212px]"
+      className="pointer-events-none absolute right-4 bottom-4 z-40 w-[212px] phone:bottom-[68px]"
       style={{ height: mode === "Off" ? STRIP : WITH_CARD }}
     >
       <div

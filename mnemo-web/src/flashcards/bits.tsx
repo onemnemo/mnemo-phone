@@ -20,11 +20,11 @@ const STATE_STYLE: Record<CardStateKind, { dot: string; text: string; key: strin
   suspended: { dot: "bg-transparent shadow-[0_0_0_1px_var(--ink-3)]", text: "text-ink-3", key: "CardStateSuspended" },
 }
 
-export function StateTag({ state }: { state: CardStateKind }) {
+export function StateTag({ state, className }: { state: CardStateKind; className?: string }) {
   const t = useT()
   const style = STATE_STYLE[state]
   return (
-    <span className={cn("flex items-center gap-1.5 text-[12.5px]", style.text)}>
+    <span className={cn("flex items-center gap-1.5 text-[12.5px]", style.text, className)}>
       <span className={cn("size-[6px] shrink-0 rounded-full", style.dot)} />
       {t("Flashcards", style.key)}
     </span>

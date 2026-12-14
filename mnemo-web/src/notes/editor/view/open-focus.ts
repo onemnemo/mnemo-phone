@@ -16,6 +16,7 @@
 import { Selection } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';
+import { formFactor } from '@/lib/form-factor';
 import { isModalOpen } from '@/lib/modal';
 import { lineIsCaretTarget, lineOf } from '../blocks/shared';
 
@@ -70,6 +71,8 @@ function typingElsewhere(view: EditorView): boolean {
 export function focusNoteOnOpen(view: EditorView): void {
   if (!view.editable || view.hasFocus()) return;
   if (isModalOpen() || typingElsewhere(view)) return;
+  // On a phone the caret brings up the keyboard over the note, so only a new, empty note takes it.
+  if (formFactor() === 'phone' && view.state.doc.textContent !== '') return;
 
   const selection = initialCaret(view.state.doc);
   if (!selection.eq(view.state.selection)) {

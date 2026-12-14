@@ -29,7 +29,7 @@ export function RevealBar({
       )}
     >
       <span className="min-w-0 truncate">{label}</span>
-      <span aria-hidden={tone === "solid" || undefined} className={cn("shrink-0 rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium", TONES[tone].key)}>
+      <span aria-hidden={tone === "solid" || undefined} className={cn("shrink-0 rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium phone:hidden", TONES[tone].key)}>
         {keyLabel}
       </span>
     </button>

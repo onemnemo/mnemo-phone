@@ -36,10 +36,13 @@ export function isEmptyHash(hash: string): boolean {
   return hash === "" || hash === "#" || hash === "#/"
 }
 
+export function isSessionRouteKey(key: string): boolean {
+  return key === "flashcard-session" || key === "flashcard-test"
+}
+
 // Study and test sessions end when they are left.
 export function isTransientRoute(route: string): boolean {
-  const key = routeKeyOf(route)
-  return key === "flashcard-session" || key === "flashcard-test"
+  return isSessionRouteKey(routeKeyOf(route))
 }
 
 export function settledRoute(route: string): string {
