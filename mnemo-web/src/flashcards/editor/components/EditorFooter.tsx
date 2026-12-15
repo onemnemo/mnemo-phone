@@ -35,7 +35,8 @@ export function EditorFooter({
         {!isEditMode && sessionAdded > 0 ? <SessionAdded count={sessionAdded} /> : null}
       </div>
 
-      <div className="flex items-center gap-2">
+      {/* A phone saves from the header, since the keyboard covers this row. */}
+      <div className="flex items-center gap-2 phone:hidden">
         <Button variant="ghost" className="h-[34px] px-4" onClick={onClose}>
           {fc("CloseCard")}
         </Button>

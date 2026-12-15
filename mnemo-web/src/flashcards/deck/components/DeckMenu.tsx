@@ -84,7 +84,7 @@ export function DeckMenu({ deck }: { deck: DeckSummaryDto }) {
               type="button"
               aria-label={fc("DeckMenu")}
               title={fc("DeckMenu")}
-              className="grid size-8 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-frame-hover hover:text-ink"
+              className="grid size-8 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-frame-hover hover:text-ink phone:size-10 phone:rounded-full phone:text-ink"
             >
               <AppIcon name="common/ellipsis" size={16} />
             </button>

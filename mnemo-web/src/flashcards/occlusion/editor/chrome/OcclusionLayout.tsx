@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Dialog } from "radix-ui"
 
 import type { CardTypeDto } from "@/api/types"
+import { PHONE_SHEET_CLASS } from "@/components/ui/dialog-size"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useT } from "@/i18n/useT"
 import { isEditableTarget } from "@/keybinds/chord"
@@ -117,7 +118,7 @@ export function OcclusionLayout(props: OcclusionLayoutProps) {
       ref={content}
       aria-describedby={undefined}
       data-occlusion-editor=""
-      className="fixed left-1/2 top-1/2 z-50 flex h-[calc(100vh-3rem)] w-[calc(100vw-3rem)] max-w-[1800px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line-soft bg-canvas shadow-pop focus:outline-none"
+      className={`fixed left-1/2 top-1/2 z-50 flex h-[calc(100vh-3rem)] w-[calc(100vw-3rem)] max-w-[1800px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line-soft bg-canvas shadow-pop focus:outline-none ${PHONE_SHEET_CLASS}`}
       onOpenAutoFocus={(event) => {
         event.preventDefault()
         content.current?.focus()

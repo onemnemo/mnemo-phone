@@ -13,6 +13,7 @@ import {
 import { useRowMoveTo } from "@/flashcards/components/row-move-to"
 import { LEECH_LAPSES } from "@/flashcards/leeches"
 import { useT } from "@/i18n/useT"
+import { formFactor } from "@/lib/form-factor"
 import { cn } from "@/lib/utils"
 
 import { StateTag, cardStateKind } from "../../bits"
@@ -59,9 +60,37 @@ export const CardRow = memo(function CardRow({
   const marker = typeMarker(card.type)
   const leech = schedule.lapses >= LEECH_LAPSES
 
+  // A phone lists cards as rows of text. A tap opens the card and a long press opens its menu.
+  const phoneRow = formFactor() === "phone" && (
+    <div
+      role="row"
+      {...moveTo.trigger}
+      data-card-id={card.id}
+      onClick={() => actions.onEdit(card.id)}
+      className={cn(
+        "flex cursor-pointer items-center gap-3 border-b border-line-soft py-3 active:bg-frame-active",
+        suspended && "opacity-55",
+      )}
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className={cn("line-clamp-2 text-[16px] leading-snug", suspended ? "text-ink-3" : "text-ink")}>
+          {front}
+        </span>
+        <span className="flex items-center gap-2.5 text-[13px]">
+          <StateTag state={cardStateKind(card, schedule)} />
+          <span className={due.isDue ? "font-medium text-state-due" : "text-ink-3"}>{due.text}</span>
+        </span>
+      </span>
+      {card.isFlagged ? (
+        <AppIcon name="common/flag" size={14} className="shrink-0 fill-current text-state-due" />
+      ) : null}
+    </div>
+  )
+
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
+        {phoneRow || (
         <div
           role="row"
           {...moveTo.trigger}
@@ -146,6 +175,7 @@ export const CardRow = memo(function CardRow({
             <AppIcon name="pencil" size={14} />
           </button>
         </div>
+        )}
       </ContextMenuTrigger>
 
       <ContextMenuContent opensDialog={moveTo.opensDialog}>

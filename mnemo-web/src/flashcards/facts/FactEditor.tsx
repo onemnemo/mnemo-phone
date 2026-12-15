@@ -3,8 +3,10 @@ import { Dialog } from "radix-ui"
 
 import { describeError } from "@/api/error-copy"
 import { onDirtyCheck } from "@/app/shutdown"
-import { DIALOG_WIDTH_CLASS } from "@/components/ui/dialog-size"
+import { Button } from "@/components/ui/button"
+import { DIALOG_WIDTH_CLASS, PHONE_SHEET_CLASS } from "@/components/ui/dialog-size"
 import { useT } from "@/i18n/useT"
+import { formFactor } from "@/lib/form-factor"
 import { dialog } from "@/stores/dialog"
 import { toast } from "@/stores/toast"
 
@@ -303,13 +305,21 @@ export function FactEditor({ target, onClose }: { target: CardEditorTarget; onCl
         )
       : new Map<string, FieldWaiting>()
 
+  // The keyboard covers the footer on a phone, so saving moves to the header.
+  const phoneSave =
+    formFactor() === "phone" ? (
+      <Button className="h-9 rounded-full px-4 text-[16px]" disabled={!canSave || saving} onClick={() => void save()}>
+        {fc(isEditMode ? "Save" : "AddCard")}
+      </Button>
+    ) : undefined
+
   return (
     <Dialog.Root open onOpenChange={(next) => { if (!next) void requestClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
         {occlusion ? (
           <OcclusionLayout
-            header={header}
+            header={{ ...header, action: phoneSave }}
             type={occlusion}
             draft={{ ...draft, deckId }}
             loss={loss}
@@ -341,10 +351,10 @@ export function FactEditor({ target, onClose }: { target: CardEditorTarget; onCl
                   void save()
                 }
               }}
-              className={`fixed left-1/2 top-1/2 z-50 flex h-[min(560px,86vh)] ${DIALOG_WIDTH_CLASS.lg} -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line-soft bg-canvas shadow-pop focus:outline-none`}
+              className={`fixed left-1/2 top-1/2 z-50 flex h-[min(560px,86vh)] ${DIALOG_WIDTH_CLASS.lg} -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line-soft bg-canvas shadow-pop focus:outline-none ${PHONE_SHEET_CLASS}`}
             >
               <div className="contents" inert={saving}>
-                <FactEditorHeader {...header} />
+                <FactEditorHeader {...header} action={phoneSave} />
               </div>
 
               <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-1 pb-3" inert={saving}>

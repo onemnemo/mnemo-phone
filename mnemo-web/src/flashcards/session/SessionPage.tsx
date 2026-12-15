@@ -275,6 +275,7 @@ export function SessionPage({
               onGrade={(grade) => void useSession.getState().grade(grade)}
             />,
           ]}
+          onReveal={() => useSession.getState().reveal()}
           hints={[<PreRevealHint key="pre" showMasks={canShowMasks(card)} />, <PostRevealHint key="post" />]}
         />
       )}

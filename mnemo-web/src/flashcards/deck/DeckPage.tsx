@@ -192,7 +192,7 @@ export function DeckPage({ deckId }: { deckId?: string }) {
   return (
     <div className="relative flex h-full flex-col">
       <div ref={scrollRef} className="scroll-thin min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[1080px] px-8 pt-6 pb-20">
+        <div className="mx-auto max-w-[1080px] px-8 pt-6 pb-20 phone:px-4 phone:pt-2 phone:pb-32">
           {deck.isError ? (
             <div className="mx-auto flex max-w-[360px] flex-col items-center gap-3 py-16 text-center">
               <div className="grid size-14 place-items-center rounded-xl bg-canvas text-ink-icon shadow-[0_0_0_1px_var(--line)]">

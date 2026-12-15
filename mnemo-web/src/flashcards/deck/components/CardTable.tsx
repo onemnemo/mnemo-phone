@@ -48,7 +48,7 @@ export function CardTable({
 
   return (
     <div className="mt-3">
-      <div className={cn(ROW_GRID, "h-8 border-b border-line-soft text-[11.5px] text-ink-3")}>
+      <div className={cn(ROW_GRID, "h-8 border-b border-line-soft text-[11.5px] text-ink-3 phone:hidden")}>
         {/* Decide from the current state because an indeterminate box resolves to select all. */}
         <SelectStrip onToggle={() => setPageSelection(pageIds, allState !== true)}>
           <Checkbox

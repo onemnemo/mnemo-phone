@@ -23,7 +23,7 @@ export function RevealBar({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex h-11 w-full cursor-pointer items-center justify-center rounded-lg text-[14px] font-medium transition-colors",
+        "flex h-11 w-full cursor-pointer items-center justify-center rounded-lg text-[14px] font-medium transition-colors phone:h-14 phone:rounded-2xl phone:text-[17px]",
         TONES[tone].bar,
         className,
       )}

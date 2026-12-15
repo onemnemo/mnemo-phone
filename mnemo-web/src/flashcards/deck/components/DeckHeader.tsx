@@ -4,6 +4,8 @@ import type { DeckSummaryDto } from "@/api/types"
 import { EmojiPickerButton } from "@/components/emoji/EmojiPickerButton"
 import { AppIcon } from "@/components/icon/AppIcon"
 import type { IconName } from "@/components/icon/icon-registry"
+import { barIconButton } from "@/components/shell/pagebar/bar-button"
+import { PageBarSlot } from "@/components/shell/pagebar/page-bar-slots"
 import { Button } from "@/components/ui/button"
 import { useUpdateDeck } from "@/flashcards/api"
 import { Retention, retentionReading } from "@/flashcards/bits"
@@ -11,6 +13,7 @@ import { useCardEditor } from "@/flashcards/editor/store"
 import { estimatedMinutes } from "@/flashcards/library/tree"
 import { formatCount, pluralKey } from "@/i18n/plural"
 import { useT } from "@/i18n/useT"
+import { formFactor } from "@/lib/form-factor"
 import { formatRelative } from "@/lib/relative-date"
 import { cn } from "@/lib/utils"
 
@@ -61,6 +64,26 @@ export function DeckHeader({ deck }: { deck: DeckSummaryDto }) {
           </h1>
         </div>
 
+        {formFactor() === "phone" ? (
+          <>
+            {/* The phone header holds Add and the menu, and Study sits at the bottom where the thumb is. */}
+            <PageBarSlot slot="actions">
+              <button type="button" aria-label={fc("DeckAddCards")} onClick={() => openAdd(deck.id)} className={barIconButton()}>
+                <AppIcon name="plus" size={20} />
+              </button>
+              <DeckMenu deck={deck} />
+            </PageBarSlot>
+            <div data-phone-bottom-bar className="fixed inset-x-0 bottom-0 z-10 border-t border-line-soft bg-canvas px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
+              <StudySplitButton
+                deckId={deck.id}
+                dueCount={work}
+                allCount={deck.activeCards}
+                ahead3={ahead.ahead3}
+                ahead7={ahead.ahead7}
+              />
+            </div>
+          </>
+        ) : (
         <div className="flex shrink-0 items-center gap-2">
           <Button variant="ghost" icon={<AppIcon name="plus" size={14} strokeWidth={1.9} />} onClick={() => openAdd(deck.id)}>
             {fc("DeckAddCards")}
@@ -74,9 +97,10 @@ export function DeckHeader({ deck }: { deck: DeckSummaryDto }) {
           />
           <DeckMenu deck={deck} />
         </div>
+        )}
       </div>
 
-      <div className="mt-2.5 ml-9 flex flex-wrap items-center gap-x-[18px] gap-y-1.5 text-[13px] text-ink-3">
+      <div className="mt-2.5 ml-9 flex flex-wrap items-center gap-x-[18px] gap-y-1.5 text-[13px] text-ink-3 phone:ml-0">
         <Fact icon="layers">
           {fc(pluralKey({ one: "DeckCardCountOne", many: "DeckCardCountMany" }, deck.totalCards), { count: formatCount(deck.totalCards) })}
         </Fact>

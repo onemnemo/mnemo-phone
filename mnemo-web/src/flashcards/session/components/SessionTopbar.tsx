@@ -1,6 +1,7 @@
 import type { StudySessionDto } from "@/api/types"
 import { AppIcon } from "@/components/icon/AppIcon"
 import { useT } from "@/i18n/useT"
+import { formFactor } from "@/lib/form-factor"
 import { cn } from "@/lib/utils"
 
 import { useReviewSettings } from "../../presets/store"
@@ -29,17 +30,17 @@ export function SessionTopbar({
   const fill = progress && progress.total > 0 ? (progress.completed / progress.total) * 100 : 0
 
   return (
-    <header className={cn("flex h-12 shrink-0 items-center", compact ? "gap-2 px-3" : "gap-3 px-4")}>
+    <header className={cn("relative flex h-12 shrink-0 items-center phone:h-14 phone:px-2", compact ? "gap-2 px-3" : "gap-3 px-4")}>
       <IconBtn icon="common/x" label={fc("StudyClose")} onClick={onClose} />
 
-      <span className={cn("min-w-0 truncate text-[13px] font-medium text-ink", compact ? "shrink" : "max-w-[240px] shrink-0")}>
+      <span className={cn("min-w-0 truncate text-[13px] font-medium text-ink phone:text-[17px] phone:font-semibold", compact ? "shrink" : "max-w-[240px] shrink-0")}>
         {title ?? session?.deckName ?? ""}
       </span>
 
       {session && !hideChip && (
         <span
           title={cram ? fc("StudyChipNoScheduleTip") : undefined}
-          className="shrink-0 rounded-md bg-canvas-sunken px-1.5 py-0.5 text-[11.5px] font-medium whitespace-nowrap text-ink-2"
+          className="shrink-0 rounded-md bg-canvas-sunken px-1.5 py-0.5 text-[11.5px] font-medium whitespace-nowrap text-ink-2 phone:hidden"
         >
           {fc(cram ? "StudyModeChipCram" : "StudyModeChipReview")}
         </span>
@@ -49,11 +50,16 @@ export function SessionTopbar({
 
       {(active || tracker) && progress && (
         <>
-          <span className="shrink-0 text-[12.5px] tabular-nums text-ink-3">
+          <span className="shrink-0 text-[12.5px] tabular-nums text-ink-3 phone:text-[15px]">
             {fc("StudyProgressFormat", { 0: progress.completed, 1: progress.total })}
           </span>
           <span
-            className={cn("h-1 shrink-0 overflow-hidden rounded-full bg-canvas-sunken", compact ? "w-16" : "w-40")}
+            className={cn(
+              "h-1 shrink-0 overflow-hidden rounded-full bg-canvas-sunken",
+              // A phone has no room in the row, so progress runs along the bottom of the bar.
+              "phone:absolute phone:inset-x-0 phone:bottom-0 phone:h-0.5 phone:w-auto phone:rounded-none",
+              compact ? "w-16" : "w-40",
+            )}
           >
             <span
               className="block h-full rounded-full bg-ink-3 transition-[width] duration-300 ease-out"
@@ -93,11 +99,11 @@ function IconBtn({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-ink-2 transition-colors",
+        "grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-ink-2 transition-colors phone:size-11 phone:rounded-full phone:text-ink",
         "hover:bg-frame-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35",
       )}
     >
-      <AppIcon name={icon} size={16} />
+      <AppIcon name={icon} size={formFactor() === "phone" ? 20 : 16} />
     </button>
   )
 }

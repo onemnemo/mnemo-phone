@@ -31,15 +31,15 @@ export function GradeRow({
             disabled={disabled}
             onClick={() => onGrade(grade)}
             className={cn(
-              "flex h-11 cursor-pointer flex-col items-center justify-center rounded-xl transition-colors",
+              "flex h-11 cursor-pointer flex-col items-center justify-center rounded-xl transition-colors phone:h-14 phone:rounded-2xl",
               "disabled:pointer-events-none disabled:opacity-50",
               tone === "again" && "text-danger shadow-[0_0_0_1px_var(--danger)] hover:bg-danger-wash",
               good && "bg-canvas-sunken text-ink shadow-[0_0_0_1px_var(--ink-3)] hover:bg-frame-hover",
               tone === "plain" && "text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-frame-hover",
             )}
           >
-            <span className={cn("text-[13px]", good ? "font-semibold" : "font-medium")}>{t("Flashcards", key)}</span>
-            <span className={cn("text-[11px] tabular-nums", good ? "text-ink-2" : "text-ink-3")}>
+            <span className={cn("text-[13px] phone:text-[16px]", good ? "font-semibold" : "font-medium")}>{t("Flashcards", key)}</span>
+            <span className={cn("text-[11px] tabular-nums phone:text-[13px]", good ? "text-ink-2" : "text-ink-3")}>
               {intervals?.[grade] ?? ""}
             </span>
           </button>

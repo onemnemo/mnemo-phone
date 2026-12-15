@@ -40,19 +40,19 @@ export function DeckToolbar({ knownTags }: { knownTags: string[] }) {
     query.trim().length > 0
 
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-2">
-      <div className="flex h-8 w-[240px] shrink-0 items-center gap-1.5 rounded-lg bg-canvas-sunken px-2.5 focus-within:shadow-[0_0_0_1px_var(--line)]">
+    <div className="mt-6 flex flex-wrap items-center gap-2 phone:mt-5 phone:flex-nowrap phone:flex-col phone:items-stretch phone:gap-3">
+      <div className="flex h-8 w-[240px] shrink-0 items-center gap-1.5 rounded-lg bg-canvas-sunken px-2.5 focus-within:shadow-[0_0_0_1px_var(--line)] phone:h-10 phone:w-full phone:rounded-xl phone:px-3">
         <AppIcon name="search" size={14} strokeWidth={1.7} className="shrink-0 text-ink-icon" />
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder={fc("SearchCardsPlaceholder")}
           aria-label={fc("SearchCardsPlaceholder")}
-          className="min-w-0 flex-1 bg-transparent text-[13px] text-ink placeholder:text-ink-3 focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-[13px] text-ink placeholder:text-ink-3 focus:outline-none phone:text-[16px]"
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 phone:-mx-4 phone:flex-nowrap phone:overflow-x-auto phone:px-4 phone:[scrollbar-width:none]">
         <div className="flex items-center gap-1">
           {STATE_FILTERS.map((state) => (
             <StateChip
@@ -65,14 +65,14 @@ export function DeckToolbar({ knownTags }: { knownTags: string[] }) {
           ))}
         </div>
 
-        <span className="mx-0.5 h-5 w-px bg-line-soft" />
+        <span className="mx-0.5 h-5 w-px shrink-0 bg-line-soft" />
 
         <Menu>
           <MenuTrigger asChild>
             <button
               type="button"
               className={cn(
-                "flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12.5px] transition-colors",
+                "flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12.5px] transition-colors phone:h-9 phone:rounded-full phone:px-3.5 phone:text-[15px]",
                 "text-ink-2 hover:bg-frame-hover hover:text-ink aria-expanded:bg-frame-hover aria-expanded:text-ink",
               )}
             >
@@ -165,7 +165,7 @@ function StateChip({
       onClick={onSelect}
       aria-pressed={active}
       className={cn(
-        "flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12.5px] transition-colors",
+        "flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12.5px] transition-colors phone:h-9 phone:rounded-full phone:px-3.5 phone:text-[15px]",
         active ? "bg-frame-active font-medium text-ink" : "text-ink-2 hover:bg-frame-hover hover:text-ink",
       )}
     >

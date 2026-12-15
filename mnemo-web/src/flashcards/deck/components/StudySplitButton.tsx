@@ -50,18 +50,18 @@ export function StudySplitButton({
     <button
       type="button"
       aria-label={fc("StudyModes")}
-      className="grid w-7 place-items-center rounded-lg rounded-l-none bg-solid text-solid-fg transition-colors hover:bg-solid-hover"
+      className="grid w-7 place-items-center rounded-lg rounded-l-none bg-solid text-solid-fg transition-colors hover:bg-solid-hover phone:w-14 phone:rounded-2xl phone:rounded-l-none"
     >
       <AppIcon name="common/chevron-down" size={13} />
     </button>
   )
 
   return (
-    <div className="flex h-8 items-stretch">
+    <div className="flex h-8 items-stretch phone:h-14 phone:w-full">
       <button
         type="button"
         onClick={() => navigate("flashcard-session", deckId, "review", "due")}
-        className="flex items-center gap-1.5 rounded-lg rounded-r-none bg-solid pr-2.5 pl-3 text-[13px] font-medium tracking-[-0.006em] text-solid-fg transition-colors hover:bg-solid-hover"
+        className="flex items-center gap-1.5 rounded-lg rounded-r-none bg-solid pr-2.5 pl-3 text-[13px] font-medium tracking-[-0.006em] text-solid-fg transition-colors hover:bg-solid-hover phone:flex-1 phone:justify-center phone:gap-2 phone:rounded-2xl phone:rounded-r-none phone:text-[17px]"
       >
         <AppIcon name="common/play-filled" size={13} />
         {fc("Study")}
