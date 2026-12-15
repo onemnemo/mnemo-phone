@@ -124,12 +124,15 @@ export function MapPageBar({
               onClick={editor.redo}
               title={editor.redoLabel ?? mm("RedoTooltip")}
               aria-label={mm("Redo")}
-              className={barIconButton("mr-2.5")}
+              className={barIconButton("mr-2.5 phone:mr-0")}
             >
               <AppIcon name="common/undo" size={16} className="-scale-x-100" />
             </button>
-            <MapStyleMenu {...styleMenu} />
-            <ExportMenu {...exportMenu} />
+            {/* The phone header has room for icons only. */}
+            <span className="contents phone:hidden">
+              <MapStyleMenu {...styleMenu} />
+              <ExportMenu {...exportMenu} />
+            </span>
           </>
         )}
         <button

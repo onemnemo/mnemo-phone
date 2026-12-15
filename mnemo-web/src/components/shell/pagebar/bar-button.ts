@@ -10,4 +10,5 @@ const BASE = cn(
 )
 
 export const barButton = (className?: string) => cn(BASE, "px-2 text-[13px] text-ink-2", className)
-export const barIconButton = (className?: string) => cn(BASE, "w-7 justify-center", className)
+// A phone header holds the same buttons, sized for a finger.
+export const barIconButton = (className?: string) => cn(BASE, "w-7 justify-center phone:size-10 phone:rounded-full", className)

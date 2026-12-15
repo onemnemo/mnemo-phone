@@ -216,7 +216,7 @@ export function NoteTitle({
       }}
       onKeyDown={onKeyDown}
       className={cn(
-        'mt-1 cursor-text text-[2.5rem] font-bold leading-[1.15] tracking-[-0.03em] outline-none',
+        'mt-1 cursor-text text-[2.5rem] phone:text-[30px] font-bold leading-[1.15] tracking-[-0.03em] outline-none',
         'text-ink empty:before:pointer-events-none empty:before:text-ink-4 empty:before:content-[attr(data-placeholder)]',
         className,
       )}

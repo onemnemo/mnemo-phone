@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type UIEvent } from "react"
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type UIEvent } from "react"
 
 import { forgetRouteMemory } from "@/app/route-memory"
 import { useHashRoute, navigate } from "@/app/router"
@@ -7,6 +7,7 @@ import { canStep } from "@/app/tabs/model"
 import { tabs, useTabs } from "@/app/tabs/store"
 import { RouteErrorBoundary } from "@/components/error/RouteErrorBoundary"
 import { AppIcon } from "@/components/icon/AppIcon"
+import { usePageBarSlots } from "@/components/shell/pagebar/page-bar-store"
 import { MODES } from "@/components/shell/sidebar/navigation"
 import { ToastHost } from "@/components/shell/ToastHost"
 import { useT } from "@/i18n/useT"
@@ -107,6 +108,8 @@ function ItemScreen({ hash, resolved }: { hash: string; resolved: Resolved }) {
   const canBack = useTabs((state) => canStep(state, -1))
   const title = trail?.[trail.length - 1]?.label ?? ""
   const back = () => (canBack ? tabs.back() : navigate(sectionRoute(parentSectionOf(resolved.key))))
+  const setSlot = usePageBarSlots((state) => state.setSlot)
+  const actionsRef = useCallback((element: HTMLElement | null) => setSlot("actions", element), [setSlot])
 
   return (
     <div className="flex h-full flex-col pt-[var(--phone-inset-top)]">
@@ -115,7 +118,9 @@ function ItemScreen({ hash, resolved }: { hash: string; resolved: Resolved }) {
           <button type="button" aria-label={t("Common", "Back")} onClick={back} className="grid size-11 place-items-center rounded-full text-ink active:bg-frame-hover">
             <AppIcon name="common/chevron-left" size={24} />
           </button>
-          <div className="min-w-0 flex-1 truncate pr-11 text-center text-[17px] font-semibold text-ink">{title}</div>
+          <div className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-ink">{title}</div>
+          {/* The page's own actions, such as a note's menu, portal in here as they do into the desktop page bar. */}
+          <div ref={actionsRef} className="flex min-w-11 shrink-0 items-center justify-end" />
         </header>
       )}
       <main className="phone-item min-h-0 flex-1 overflow-y-auto">

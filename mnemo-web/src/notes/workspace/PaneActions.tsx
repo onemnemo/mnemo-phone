@@ -18,6 +18,7 @@ import {
 import { tPlural } from '@/i18n/plural';
 import { useDateTimeFormat } from '@/i18n/date-time';
 import { useT } from '@/i18n/useT';
+import { formFactor } from '@/lib/form-factor';
 import { isAndroid } from '@/lib/platform';
 import { dialog } from '@/stores/dialog';
 import { useSettingsStore } from '@/settings/store';
@@ -54,6 +55,7 @@ export function PaneActions({
   const setSetting = useSettingsStore((state) => state.setValue);
   const widthOptions = useEditorWidthOptions();
   const { value: width } = useEditorMeasure();
+  const phone = formFactor() === 'phone';
 
   // Radix dismisses a popover opened while its menu tears down so a picker opens after the menu closes.
   // The intent is state so StrictMode's first effect pass cannot spend it.
@@ -149,15 +151,18 @@ export function PaneActions({
             {verbs.duplicate.label}
           </MenuItem>
           <MenuSeparator />
-          <MenuSubMenu label={t('Settings', 'EditorWidth')} icon="notes/width">
-            <MenuRadioGroup value={width} onValueChange={(next) => void setSetting(EDITOR_WIDTH_KEY, next)}>
-              {widthOptions.map((option) => (
-                <MenuRadioItem key={option.value} value={option.value}>
-                  {option.value}
-                </MenuRadioItem>
-              ))}
-            </MenuRadioGroup>
-          </MenuSubMenu>
+          {/* A phone note always fills the screen. */}
+          {phone ? null : (
+            <MenuSubMenu label={t('Settings', 'EditorWidth')} icon="notes/width">
+              <MenuRadioGroup value={width} onValueChange={(next) => void setSetting(EDITOR_WIDTH_KEY, next)}>
+                {widthOptions.map((option) => (
+                  <MenuRadioItem key={option.value} value={option.value}>
+                    {option.value}
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+            </MenuSubMenu>
+          )}
           <NoteLanguageMenu noteId={note.id} onManageIgnores={() => setPending('ignores')} />
           <MenuSeparator />
           <MenuItem icon={verbs.export.icon} onSelect={verbs.export.run}>
