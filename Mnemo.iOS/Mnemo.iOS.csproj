@@ -7,6 +7,8 @@
     <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
     <ApplicationId>one.mnemo</ApplicationId>
     <ApplicationTitle>Mnemo</ApplicationTitle>
+    <!-- The Sunset mark on white, as the desktop app icon draws it. iOS rounds the corners. -->
+    <AppIcon>AppIcon</AppIcon>
     <!-- Apple takes at most three numbers and no prerelease suffix. -->
     <ApplicationDisplayVersion>$(VersionPrefix)</ApplicationDisplayVersion>
     <!-- CFBundleVersion must rise with every upload of one version. -->
