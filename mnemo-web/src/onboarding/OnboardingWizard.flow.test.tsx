@@ -15,6 +15,13 @@ import { useDialogStore } from "@/stores/dialog"
 import { typeInto } from "@/test/type-into"
 import { OnboardingWizard } from "./OnboardingWizard"
 
+const phone = vi.hoisted(() => ({ app: false }))
+vi.mock("@/lib/platform", async (original) => ({
+  ...(await original<object>()),
+  get isPhoneApp() {
+    return phone.app
+  },
+}))
 vi.mock("@/i18n/useT", () => ({
   useT: () => (_ns: string, key: string, params?: Record<string, string | number>) =>
     params ? `${key}:${Object.values(params).join(",")}` : key,
@@ -206,6 +213,27 @@ describe("the title bar", () => {
     expect(container.querySelector("header")?.className).toContain("bg-frame")
     await toStep("look")
     expect(container.querySelector("header")?.className).toContain("bg-frame")
+  })
+
+  it("is left out in the phone apps, which keep clear of the status bar instead", () => {
+    act(() => root.unmount())
+    phone.app = true
+    try {
+      root = createRoot(container)
+      act(() =>
+        root.render(
+          <QueryClientProvider client={new QueryClient()}>
+            <OnboardingWizard />
+          </QueryClientProvider>,
+        ),
+      )
+      expect(container.querySelector("header")).toBeNull()
+      const screen = container.firstElementChild as HTMLElement
+      expect(screen.className).toContain("pt-[env(safe-area-inset-top)]")
+      expect(screen.className).toContain("pb-[env(safe-area-inset-bottom)]")
+    } finally {
+      phone.app = false
+    }
   })
 })
 

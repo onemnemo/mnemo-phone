@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { windowPlatform } from "@/lib/platform"
+import { isPhoneApp, windowPlatform } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 
 import { useWindowActions } from "./useWindowActions"
@@ -9,7 +9,8 @@ export function TrafficLights({ className }: { className?: string }) {
   const platform = windowPlatform()
   const actions = useWindowActions()
   const [hovered, setHovered] = useState(false)
-  if (platform !== "mac") return null
+  // An iPhone or iPad user agent reads as a Mac, so the phone apps are excluded here.
+  if (platform !== "mac" || isPhoneApp) return null
 
   const colours = { close: "#ff5f57", minimize: "#febc2e", maximize: "#28c840" }
   const glyphs = { close: "✕", minimize: "−", maximize: "+" }

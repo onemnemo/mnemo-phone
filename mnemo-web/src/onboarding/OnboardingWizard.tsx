@@ -6,6 +6,7 @@ import { TrafficLights } from "@/components/shell/chrome/TrafficLights"
 import { WindowControls } from "@/components/shell/chrome/WindowControls"
 import { Button } from "@/components/ui/button"
 import { useT } from "@/i18n/useT"
+import { isPhoneApp } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 import { onTitlebarPointerDown } from "@/lib/window"
 import { Z_LAYERS } from "@/lib/z-layers"
@@ -95,7 +96,11 @@ export function OnboardingWizard() {
   return (
     <div
       aria-hidden={dialogPending}
-      className="animate-fade-in fixed inset-0 flex flex-col bg-canvas transition-opacity"
+      className={cn(
+        "animate-fade-in fixed inset-0 flex flex-col bg-canvas transition-opacity",
+        // The phone apps draw under the status bar and the home indicator.
+        isPhoneApp && "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+      )}
       style={{
         zIndex: Z_LAYERS.onboarding,
         transitionDuration: "var(--duration-normal)",
@@ -103,20 +108,22 @@ export function OnboardingWizard() {
         pointerEvents: dialogPending ? "none" : undefined,
       }}
     >
-      <header
-        onPointerDown={onTitlebarPointerDown}
-        className="drag-region flex shrink-0 items-center justify-between bg-frame pl-3.5"
-        style={{ height: "var(--topbar-h)" }}
-      >
-        <div className="flex items-center">
-          <TrafficLights className="-ml-2 mr-1" />
-          <BrandLogo variant="icon" width={20} height={17} className="pointer-events-none" />
-        </div>
+      {!isPhoneApp && (
+        <header
+          onPointerDown={onTitlebarPointerDown}
+          className="drag-region flex shrink-0 items-center justify-between bg-frame pl-3.5"
+          style={{ height: "var(--topbar-h)" }}
+        >
+          <div className="flex items-center">
+            <TrafficLights className="-ml-2 mr-1" />
+            <BrandLogo variant="icon" width={20} height={17} className="pointer-events-none" />
+          </div>
 
-        <div className="flex h-full items-center">
-          <WindowControls />
-        </div>
-      </header>
+          <div className="flex h-full items-center">
+            <WindowControls />
+          </div>
+        </header>
+      )}
 
       <div role="status" className="sr-only">
         {announced}

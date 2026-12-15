@@ -96,8 +96,8 @@ describe("window buttons", () => {
     expect(labels()).toContain("RestoreTooltip")
   })
 
-  it("draws no window buttons in the phone apps", () => {
-    platform.current = "windows"
+  it.each(["windows", "mac"] as const)("draws no window buttons in the phone apps when the user agent reads as %s", (agent) => {
+    platform.current = agent
     platform.phone = true
     try {
       mount()
