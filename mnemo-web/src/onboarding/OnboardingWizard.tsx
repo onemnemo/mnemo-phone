@@ -6,6 +6,7 @@ import { TrafficLights } from "@/components/shell/chrome/TrafficLights"
 import { WindowControls } from "@/components/shell/chrome/WindowControls"
 import { Button } from "@/components/ui/button"
 import { useT } from "@/i18n/useT"
+import { formFactor } from "@/lib/form-factor"
 import { isPhoneApp } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 import { onTitlebarPointerDown } from "@/lib/window"
@@ -14,6 +15,7 @@ import { useSettingValue, useSettingsStore } from "@/settings/store"
 import { useDialogStore } from "@/stores/dialog"
 
 import { completeOnboarding, useNeedsFirstRun } from "./first-run"
+import { PhoneOnboarding } from "./PhoneOnboarding"
 import { nextStep, previousStep, questionIndex, QUESTIONS, type OnboardingStep } from "./steps"
 import { AppearanceStep } from "./steps/AppearanceStep"
 import { DoneStep } from "./steps/DoneStep"
@@ -98,8 +100,8 @@ export function OnboardingWizard() {
       aria-hidden={dialogPending}
       className={cn(
         "animate-fade-in fixed inset-0 flex flex-col bg-canvas transition-opacity",
-        // The phone apps draw under the status bar and the home indicator.
-        isPhoneApp && "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+        // The phone apps draw under the status bar and the home indicator. The phone layout pads its own parts.
+        isPhoneApp && formFactor() !== "phone" && "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
       )}
       style={{
         zIndex: Z_LAYERS.onboarding,
@@ -108,7 +110,7 @@ export function OnboardingWizard() {
         pointerEvents: dialogPending ? "none" : undefined,
       }}
     >
-      {!isPhoneApp && (
+      {!isPhoneApp && formFactor() !== "phone" && (
         <header
           onPointerDown={onTitlebarPointerDown}
           className="drag-region flex shrink-0 items-center justify-between bg-frame pl-3.5"
@@ -129,63 +131,77 @@ export function OnboardingWizard() {
         {announced}
       </div>
 
-      <main className="scroll-thin relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto">
-        {at !== -1 && (
-          <div
-            role="progressbar"
-            aria-label={t("Onboarding", "WelcomeSetUp")}
-            aria-valuemin={1}
-            aria-valuemax={QUESTIONS.length}
-            aria-valuenow={at + 1}
-            className="mt-[34px] flex h-1 flex-none gap-1.5"
-          >
-            {QUESTIONS.map((question, index) => (
-              <i
-                key={question}
-                className={cn(
-                  "h-1 w-[34px] rounded-[2px] transition-colors duration-[var(--duration-panel)]",
-                  index <= at ? "bg-ink" : "bg-frame-active",
-                )}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Keyed on the step so each screen animates in. */}
-        <div
-          key={step}
-          ref={stepBox}
-          className={cn(
-            "flex w-[680px] max-w-[calc(100%-64px)] flex-1 animate-[fade-in_var(--duration-fast)_var(--ease-out)] flex-col justify-center pt-10",
-            at === -1 ? "pb-[110px]" : "pb-[90px]",
-          )}
-        >
-          {step === "welcome" && (
-            <WelcomeStep leaving={leaving} onSetUp={() => void go("you")} onSkip={() => void exit()} />
-          )}
-          {step === "you" && <IdentityStep name={name} onNameChange={setTyped} onSubmit={() => void go("look")} />}
-          {step === "look" && <AppearanceStep />}
-          {step === "done" && <DoneStep name={name.trim()} leaving={leaving} onStart={() => void exit()} />}
-
+      {formFactor() === "phone" ? (
+        <PhoneOnboarding
+          step={step}
+          name={name}
+          leaving={leaving}
+          stepBox={stepBox}
+          onNameChange={setTyped}
+          onNext={() => void go(nextStep(step))}
+          onBack={() => void go(previousStep(step))}
+          onSkip={() => void exit()}
+          onStart={() => void exit()}
+        />
+      ) : (
+        <main className="scroll-thin relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto">
           {at !== -1 && (
-            <div className="mt-9 flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<AppIcon name="arrow-left" size={15} />}
-                className="text-[14px] font-normal text-ink-3"
-                onClick={() => void go(previousStep(step))}
-              >
-                {t("Common", "Back")}
-              </Button>
-              <span className="flex-1" />
-              <Button size="lg" className="rounded-[10px] px-5 text-[15px]" onClick={() => void go(nextStep(step))}>
-                {t("Common", "Continue")}
-              </Button>
+            <div
+              role="progressbar"
+              aria-label={t("Onboarding", "WelcomeSetUp")}
+              aria-valuemin={1}
+              aria-valuemax={QUESTIONS.length}
+              aria-valuenow={at + 1}
+              className="mt-[34px] flex h-1 flex-none gap-1.5"
+            >
+              {QUESTIONS.map((question, index) => (
+                <i
+                  key={question}
+                  className={cn(
+                    "h-1 w-[34px] rounded-[2px] transition-colors duration-[var(--duration-panel)]",
+                    index <= at ? "bg-ink" : "bg-frame-active",
+                  )}
+                />
+              ))}
             </div>
           )}
-        </div>
-      </main>
+
+          {/* Keyed on the step so each screen animates in. */}
+          <div
+            key={step}
+            ref={stepBox}
+            className={cn(
+              "flex w-[680px] max-w-[calc(100%-64px)] flex-1 animate-[fade-in_var(--duration-fast)_var(--ease-out)] flex-col justify-center pt-10",
+              at === -1 ? "pb-[110px]" : "pb-[90px]",
+            )}
+          >
+            {step === "welcome" && (
+              <WelcomeStep leaving={leaving} onSetUp={() => void go("you")} onSkip={() => void exit()} />
+            )}
+            {step === "you" && <IdentityStep name={name} onNameChange={setTyped} onSubmit={() => void go("look")} />}
+            {step === "look" && <AppearanceStep />}
+            {step === "done" && <DoneStep name={name.trim()} leaving={leaving} onStart={() => void exit()} />}
+
+            {at !== -1 && (
+              <div className="mt-9 flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<AppIcon name="arrow-left" size={15} />}
+                  className="text-[14px] font-normal text-ink-3"
+                  onClick={() => void go(previousStep(step))}
+                >
+                  {t("Common", "Back")}
+                </Button>
+                <span className="flex-1" />
+                <Button size="lg" className="rounded-[10px] px-5 text-[15px]" onClick={() => void go(nextStep(step))}>
+                  {t("Common", "Continue")}
+                </Button>
+              </div>
+            )}
+          </div>
+        </main>
+      )}
     </div>
   )
 }

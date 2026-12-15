@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 
 import { useT } from "@/i18n/useT"
+import { cn } from "@/lib/utils"
 import { ProfileColourPicker } from "@/profile/ProfileColourPicker"
 import { ProfileMark } from "@/profile/ProfileMark"
 import { ProfilePictureControl } from "@/profile/ProfilePictureControl"
@@ -20,18 +21,41 @@ export function IdentityStep({
   onSubmit: () => void
 }) {
   const t = useT()
-  const field = useRef<HTMLInputElement>(null)
-  const { colour, pictureUrl } = useProfileIdentity()
-  const setValue = useSettingsStore((state) => state.setValue)
-
-  useEffect(() => field.current?.focus(), [])
 
   return (
     <>
       <Head title={t("Onboarding", "NameTitle")} />
+      <IdentityFields name={name} onNameChange={onNameChange} onSubmit={onSubmit} />
+    </>
+  )
+}
 
+/** The name field, colour and picture. */
+export function IdentityFields({
+  name,
+  onNameChange,
+  onSubmit,
+  phone = false,
+}: {
+  name: string
+  onNameChange: (next: string) => void
+  onSubmit: () => void
+  /** Leaves out the mark, which the phone draws large, and the focus, which would raise the keyboard over the page. */
+  phone?: boolean
+}) {
+  const t = useT()
+  const field = useRef<HTMLInputElement>(null)
+  const { colour, pictureUrl } = useProfileIdentity()
+  const setValue = useSettingsStore((state) => state.setValue)
+
+  useEffect(() => {
+    if (!phone) field.current?.focus()
+  }, [phone])
+
+  return (
+    <>
       <div className="flex items-center gap-4">
-        <ProfileMark name={name} colour={colour} pictureUrl={pictureUrl} size={56} />
+        {phone ? null : <ProfileMark name={name} colour={colour} pictureUrl={pictureUrl} size={56} />}
         <label htmlFor="onboarding-name" className="sr-only">
           {t("Onboarding", "NameLabel")}
         </label>
@@ -42,11 +66,11 @@ export function IdentityStep({
           onChange={(e) => onNameChange(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && onSubmit()}
           placeholder={t("Onboarding", "YouPlaceholder")}
-          className="h-11 min-w-0 max-w-[380px] flex-1 rounded-xl bg-transparent px-4 text-[15px] font-medium text-ink shadow-[0_0_0_1px_var(--line)] outline-none placeholder:font-normal placeholder:text-ink-3 focus:shadow-[0_0_0_1.5px_var(--solid)]"
+          className="h-11 min-w-0 max-w-[380px] flex-1 phone:h-12 phone:max-w-none phone:text-[16px] rounded-xl bg-transparent px-4 text-[15px] font-medium text-ink shadow-[0_0_0_1px_var(--line)] outline-none placeholder:font-normal placeholder:text-ink-3 focus:shadow-[0_0_0_1.5px_var(--solid)]"
         />
       </div>
 
-      <div className="ml-[72px] mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div className={cn("mt-5 flex flex-wrap items-center gap-x-5 gap-y-3", phone ? "justify-center" : "ml-[72px]")}>
         <div role="group" aria-label={t("Settings", "ProfileColour")}>
           <ProfileColourPicker
             value={colour}

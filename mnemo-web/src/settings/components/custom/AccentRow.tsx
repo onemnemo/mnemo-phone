@@ -26,7 +26,7 @@ export function AccentRow({
   return (
     <Block label={title} description={description}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex flex-wrap items-center gap-3" role="group" aria-label={title}>
+        <div className="flex flex-wrap items-center gap-3 phone:gap-2" role="group" aria-label={title}>
           {ACCENTS.map((accent) => {
             const isSelected = accent.id === selected
             return (

@@ -32,7 +32,7 @@ export function ChoiceCard({
       )}
     >
       {children}
-      <span className="flex items-center gap-2 px-1 pb-0.5 pt-2 text-[13.5px] font-medium text-ink">
+      <span className="flex items-center gap-2 px-1 pb-0.5 pt-2 text-[13.5px] font-medium text-ink phone:gap-1 phone:text-[12.5px]">
         <span className="flex-1 truncate">{name}</span>
         {selected ? (
           <span className="grid size-4 shrink-0 place-items-center rounded-full bg-ink text-canvas">

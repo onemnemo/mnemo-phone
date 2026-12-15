@@ -11,7 +11,16 @@ export function AppearanceStep() {
   return (
     <>
       <Head title={t("Onboarding", "LookTitle")} />
+      <AppearanceChoices />
+    </>
+  )
+}
 
+export function AppearanceChoices() {
+  const t = useT()
+
+  return (
+    <>
       <Block label={t("Onboarding", "Theme")}>
         <ThemeChoices />
       </Block>

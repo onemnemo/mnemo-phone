@@ -1,0 +1,61 @@
+/* One loop is 6.4s and follows the welcome animation: a blink, a glance left, a glance right with a
+   second blink on the way back, then a long rest. */
+.mnemo-eyes-look {
+  animation: mnemo-eyes-glance 6.4s var(--ease-out) infinite;
+}
+
+.mnemo-eye {
+  animation: mnemo-eye-blink 6.4s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes mnemo-eyes-glance {
+  0%,
+  17.5% {
+    transform: translateX(0);
+  }
+  21%,
+  31% {
+    transform: translateX(-14%);
+  }
+  36%,
+  53% {
+    transform: translateX(0);
+  }
+  57.5%,
+  67.5% {
+    transform: translateX(11%);
+  }
+  72%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes mnemo-eye-blink {
+  0%,
+  11%,
+  15%,
+  68%,
+  72%,
+  100% {
+    transform: scaleY(1);
+  }
+  13%,
+  70% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* Still eyes when motion is reduced. The app setting wins over the system one, as in tokens.css. */
+:root[data-motion="reduced"] .mnemo-eyes,
+:root[data-motion="reduced"] .mnemo-eye {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .mnemo-eyes,
+  :root:not([data-motion="full"]) .mnemo-eye {
+    animation: none;
+  }
+}

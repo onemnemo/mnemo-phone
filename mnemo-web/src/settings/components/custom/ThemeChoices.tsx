@@ -12,7 +12,7 @@ export function ThemeChoices() {
   const setPreference = useThemeStore((s) => s.setPreference)
 
   return (
-    <div className="grid grid-cols-3 gap-2.5">
+    <div className="grid grid-cols-3 gap-2.5 phone:gap-2">
       {THEMES.map((option) => (
         <ChoiceCard
           key={option.id}
