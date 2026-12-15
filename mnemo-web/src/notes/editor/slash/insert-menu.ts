@@ -32,6 +32,11 @@ export function registerInsertHost(view: EditorView, host: InsertHost): () => vo
   };
 }
 
+/** The block list a view's slash menu offers, for other insert surfaces such as the phone block sheet. */
+export function insertHostFor(view: EditorView): InsertHost | undefined {
+  return hosts.get(view);
+}
+
 export function openInsertMenu(
   view: EditorView,
   anchor: Rect,

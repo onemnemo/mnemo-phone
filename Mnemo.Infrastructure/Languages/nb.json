@@ -703,6 +703,15 @@
     "SpellingOff": "Av"
   },
   "NotesEditor": {
+    "EditingTools": "Redigeringsverktøy",
+    "InsertBlock": "Sett inn blokk",
+    "TextStyle": "Tekststil",
+    "HideKeyboard": "Skjul tastatur",
+    "FormatBold": "Fet",
+    "FormatItalic": "Kursiv",
+    "FormatUnderline": "Understreking",
+    "FormatLink": "Lenke",
+    "Redo": "Gjenta",
     "ProofingPausedNotice": "For mange stavemerker i dette notatet. Stavekontrollen er satt på pause.",
     "ProofingSuggestionsLoading": "Leter etter forslag",
     "ProofingNoSuggestions": "Ingen forslag",

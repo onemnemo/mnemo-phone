@@ -10,6 +10,7 @@ import { useTabScroll } from '@/app/tabs/scroll';
 import { useT } from '@/i18n/useT';
 import { PageBarSlot } from '@/components/shell/pagebar/page-bar-slots';
 import { whenIdle } from '@/lib/idle';
+import { formFactor } from '@/lib/form-factor';
 import { useAfterPaint } from '@/lib/useAfterPaint';
 import { cn } from '@/lib/utils';
 import { formatRelative } from '@/lib/relative-date';
@@ -50,6 +51,7 @@ import { PaneActions } from './PaneActions';
 import { SaveStateIndicator } from './SaveStateIndicator';
 import { useEditorMeasure } from './useEditorMeasure';
 import { NoteIndex } from './NoteIndex';
+import { KeyboardBar } from '../phone/KeyboardBar';
 import { NodeViewPortals } from '../editor/view/NodeViewPortal';
 import { createPortalRegistry } from '../editor/view/portal-registry';
 
@@ -152,6 +154,8 @@ export function NoteSurface({
 
   const coverSet = hasCover(note.cover);
   const { maxWidth } = useEditorMeasure();
+  // A phone has no hover gutter or room for the outline, so blocks are edited from the keyboard strip.
+  const phone = formFactor() === 'phone';
   // Takes the view because reading the session state drains a chunked mount.
   const proofing = useProofing({ view, registry, noteId });
   useProofingPausedToast(noteId, proofing.paused);
@@ -181,8 +185,8 @@ export function NoteSurface({
         <div data-note-head>
           <CoverBanner token={note.cover} crop={note.coverCrop} onBandWidth={setBannerWidth} />
         </div>
-        <div className="mx-auto w-full px-14" style={{ maxWidth }}>
-          <div data-note-head className={coverSet ? 'pt-0' : 'pt-10'}>
+        <div className="mx-auto w-full px-14 phone:px-5" style={{ maxWidth }}>
+          <div data-note-head className={coverSet ? 'pt-0' : 'pt-10 phone:pt-3'}>
             {note.emoji ? (
               <div className={cn('relative z-10', coverSet ? '-mt-[46px]' : 'mt-2')}>
                 <NoteIcon value={note.emoji} />
@@ -236,11 +240,11 @@ export function NoteSurface({
       ) : null}
       {chromeView ? (
         <>
-          <NoteIndex view={chromeView} registry={registry} scrollRef={scrollRef} paneRef={paneRef} subscribe={subscribe} />
+          {phone ? null : <NoteIndex view={chromeView} registry={registry} scrollRef={scrollRef} paneRef={paneRef} subscribe={subscribe} />}
           <BlockSelectionOverlay view={chromeView} registry={registry} paneRef={paneRef} scrollRef={scrollRef} />
           <SelectionBands view={chromeView} registry={registry} scrollRef={scrollRef} />
           <BlockSelectionAnnouncer view={chromeView} />
-          <BlockGutter view={chromeView} registry={registry} scrollRef={scrollRef} />
+          {phone ? <KeyboardBar view={chromeView} registry={registry} /> : <BlockGutter view={chromeView} registry={registry} scrollRef={scrollRef} />}
         </>
       ) : null}
       <NodeViewPortals registry={portals} />

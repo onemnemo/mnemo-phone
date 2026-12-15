@@ -44,6 +44,8 @@ export interface FormattingToolbarOptions {
   readonly translate?: (key: string) => string;
   readonly closeDelayMs?: number;
   readonly blockType?: boolean;
+  /** False keeps the floating toolbar hidden while its link card stays available. */
+  readonly bubble?: boolean;
 }
 
 type Panel = 'color' | 'block';
@@ -403,7 +405,7 @@ export function formattingToolbarPlugin(options: FormattingToolbarOptions = {}):
         // Nothing shows during a drag since the bubble would follow the pointer.
         if (selecting) return;
         // On Android a long press that opens a menu also selects the word, and the menu has the screen.
-        if (dismissed || (isAndroid && document.querySelector('[role="menu"]'))) {
+        if (options.bubble === false || dismissed || (isAndroid && document.querySelector('[role="menu"]'))) {
           hide();
           return;
         }

@@ -700,6 +700,15 @@
     "SpellingOff": "オフ"
   },
   "NotesEditor": {
+    "EditingTools": "編集ツール",
+    "InsertBlock": "ブロックを挿入",
+    "TextStyle": "テキストスタイル",
+    "HideKeyboard": "キーボードを隠す",
+    "FormatBold": "太字",
+    "FormatItalic": "斜体",
+    "FormatUnderline": "下線",
+    "FormatLink": "リンク",
+    "Redo": "やり直す",
     "ProofingPausedNotice": "このノートにはスペルの指摘が多すぎます。スペルチェックを一時停止しました。",
     "ProofingSuggestionsLoading": "候補を検索しています",
     "ProofingNoSuggestions": "候補はありません",

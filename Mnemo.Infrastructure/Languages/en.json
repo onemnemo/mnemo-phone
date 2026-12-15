@@ -703,6 +703,15 @@
     "SpellingOff": "Off"
   },
   "NotesEditor": {
+    "EditingTools": "Editing tools",
+    "InsertBlock": "Insert block",
+    "TextStyle": "Text style",
+    "HideKeyboard": "Hide keyboard",
+    "FormatBold": "Bold",
+    "FormatItalic": "Italic",
+    "FormatUnderline": "Underline",
+    "FormatLink": "Link",
+    "Redo": "Redo",
     "ProofingPausedNotice": "Too many spelling marks in this note. Spelling check is paused.",
     "ProofingSuggestionsLoading": "Finding suggestions",
     "ProofingNoSuggestions": "No suggestions",

@@ -226,3 +226,20 @@
     right: calc(50% - 30px);
   }
 }
+
+/* A sheet rises from the bottom edge. Mounted in a portal, so it is not under .phone-shell. */
+.phone-sheet {
+  animation: phone-sheet-in 320ms var(--ease-out);
+}
+
+@keyframes phone-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-sheet {
+    animation: none;
+  }
+}

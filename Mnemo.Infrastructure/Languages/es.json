@@ -703,6 +703,15 @@
     "SpellingOff": "Desactivada"
   },
   "NotesEditor": {
+    "EditingTools": "Herramientas de edición",
+    "InsertBlock": "Insertar bloque",
+    "TextStyle": "Estilo de texto",
+    "HideKeyboard": "Ocultar teclado",
+    "FormatBold": "Negrita",
+    "FormatItalic": "Cursiva",
+    "FormatUnderline": "Subrayado",
+    "FormatLink": "Enlace",
+    "Redo": "Rehacer",
     "ProofingPausedNotice": "Hay demasiadas marcas de ortografía en esta nota. La revisión ortográfica está en pausa.",
     "ProofingSuggestionsLoading": "Buscando sugerencias",
     "ProofingNoSuggestions": "Sin sugerencias",

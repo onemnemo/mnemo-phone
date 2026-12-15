@@ -703,6 +703,15 @@
     "SpellingOff": "Aus"
   },
   "NotesEditor": {
+    "EditingTools": "Bearbeitungswerkzeuge",
+    "InsertBlock": "Block einfügen",
+    "TextStyle": "Textstil",
+    "HideKeyboard": "Tastatur ausblenden",
+    "FormatBold": "Fett",
+    "FormatItalic": "Kursiv",
+    "FormatUnderline": "Unterstrichen",
+    "FormatLink": "Link",
+    "Redo": "Wiederherstellen",
     "ProofingPausedNotice": "Zu viele Rechtschreibmarkierungen in dieser Notiz. Die Rechtschreibprüfung ist pausiert.",
     "ProofingSuggestionsLoading": "Vorschläge werden gesucht",
     "ProofingNoSuggestions": "Keine Vorschläge",

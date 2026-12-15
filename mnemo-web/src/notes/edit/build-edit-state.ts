@@ -2,6 +2,8 @@
 
 import { EditorState, type Plugin } from 'prosemirror-state';
 import { keymap } from 'prosemirror-keymap';
+import { formFactor } from '@/lib/form-factor';
+import { viewUpdatesPlugin } from '../editor/view/view-updates';
 import { baseKeymap } from 'prosemirror-commands';
 import { editorSchema } from '../editor/schema';
 import {
@@ -129,9 +131,11 @@ export function editorPlugins(
     equationOpenOnInsert(),
     editorHistory(),
     historyBoundaryPlugin(),
-    formattingToolbarPlugin(),
+    // A phone formats from the strip above the keyboard, which leaves the selection to the system menu.
+    formattingToolbarPlugin({ bubble: formFactor() !== 'phone' }),
     // Runs after the toolbar because the toolbar publishes the link flyout that the Edit action reuses.
     linkInteractionPlugin(),
+    viewUpdatesPlugin(),
   ];
 }
 
