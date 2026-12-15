@@ -2,7 +2,8 @@ import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
 import { AppIcon } from "@/components/icon/AppIcon"
-import { DIALOG_WIDTH, DIALOG_XL_STYLE, type DialogSize } from "@/components/ui/dialog-size"
+import { DIALOG_WIDTH, DIALOG_XL_STYLE, PHONE_SHEET_CLASS, type DialogSize } from "@/components/ui/dialog-size"
+import { formFactor } from "@/lib/form-factor"
 import { cn } from "@/lib/utils"
 import { Z_LAYERS } from "@/lib/z-layers"
 
@@ -65,6 +66,8 @@ export function Modal({
   className,
 }: ModalProps) {
   const surfaceRef = useRef<HTMLDivElement | null>(null)
+  // A phone sheet fills the screen, so neither the size styles nor a caller's inline size apply.
+  const phone = formFactor() === "phone"
 
   // Portals lose their open order so the DOM cannot say which dialog is on top. Escape reads this number instead.
   useEffect(() => {
@@ -151,28 +154,32 @@ export function Modal({
         ref={surfaceRef}
         tabIndex={-1}
         style={
-          size !== "xl"
+          phone
+            ? undefined
+            : size !== "xl"
             ? { width: DIALOG_WIDTH[size], maxHeight: maxHeight ?? "min(680px, 88vh)" }
             : maxHeight
               ? { ...DIALOG_XL_STYLE, height: undefined, maxHeight }
               : DIALOG_XL_STYLE
         }
         {...surface}
+        {...(phone ? { style: undefined } : null)}
         className={cn(
           "animate-dialog-in relative flex max-w-full flex-col overflow-hidden rounded-dialog bg-surface-float shadow-pop",
+          PHONE_SHEET_CLASS,
           className,
         )}
       >
         {!bare && (
           <header
             className={cn(
-              "flex shrink-0 gap-3 px-5 pb-3 pt-4",
+              "flex shrink-0 gap-3 px-5 pb-3 pt-4 phone:min-h-14 phone:items-center phone:justify-start phone:gap-2 phone:px-4 phone:py-2",
               headerExtra || headerRight ? "items-center" : "items-start justify-between",
             )}
           >
             <div className={cn("min-w-0", headerExtra && "shrink-0")}>
               {eyebrow && <div className="mb-3">{eyebrow}</div>}
-              <h2 className="whitespace-nowrap text-[15px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
+              <h2 className="whitespace-nowrap text-[15px] font-semibold tracking-[-0.01em] text-ink phone:text-[17px]">{title}</h2>
               {subtitle && <p className="mt-0.5 truncate text-[12.5px] text-ink-3">{subtitle}</p>}
             </div>
             {headerExtra}
@@ -183,7 +190,7 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label={closeLabel}
-                className="grid size-7 shrink-0 place-items-center rounded-md text-ink-3 transition-colors hover:bg-frame-hover hover:text-ink"
+                className="grid size-7 shrink-0 place-items-center rounded-md text-ink-3 transition-colors hover:bg-frame-hover hover:text-ink phone:order-first phone:-ml-2 phone:size-10 phone:rounded-full phone:text-ink"
                 style={{ transitionDuration: "var(--duration-fast)" }}
               >
                 <AppIcon name="x" size={16} strokeWidth={1.8} />

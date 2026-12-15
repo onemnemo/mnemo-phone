@@ -4,6 +4,7 @@ import type { EditorView } from 'prosemirror-view';
 
 import { AppIcon } from '@/components/icon/AppIcon';
 import { useT } from '@/i18n/useT';
+import { useKeyboardInset } from '@/lib/keyboard-inset';
 import { cn } from '@/lib/utils';
 
 import { TURN_INTO_OPTIONS, canTurnInto, isCurrentType, type TurnIntoOption } from '../editor/chrome/block-commands';
@@ -17,7 +18,6 @@ import { linkPopoverFor } from '../editor/toolbar/link-popover-registry';
 import { BACKGROUND_SWATCHES, TEXT_SWATCHES, type SwatchCell } from '../editor/toolbar/palette';
 import { BLOCK_ICONS } from '../editor/toolbar/toolbar-dom';
 import { subscribeViewUpdates } from '../editor/view/view-updates';
-import { useKeyboardInset } from './keyboard-inset';
 import { BlockSheet } from './BlockSheet';
 
 type Panel = 'main' | 'style' | 'color';
@@ -138,6 +138,8 @@ export function KeyboardBar({ view, registry }: { view: EditorView; registry: Bl
   };
 
   const style = currentOption(view.state);
+  const canIndent = canRun(indentListItem);
+  const canOutdent = canRun(outdentListItem);
 
   let tools: ReactNode;
   if (shown === 'style') {
@@ -188,11 +190,20 @@ export function KeyboardBar({ view, registry }: { view: EditorView; registry: Bl
     tools = (
       <>
         <BarButton label={et('InsertBlock')} icon="common/plus" onPress={openSheet} />
-        <BarButton label={et('TextStyle')} icon="type" disabled={!turnable} onPress={() => setPanel('style')} />
-        <BarButton label={et('BulletList')} icon="notes/bullet-list" active={style?.id === 'bullet'} disabled={!turnable} onPress={() => turnInto(optionById('bullet'))} />
-        <BarButton label={et('Checklist')} icon="notes/todo" active={style?.id === 'checklist'} disabled={!turnable} onPress={() => turnInto(optionById('checklist'))} />
-        <BarButton label={t('Notes', 'Outdent')} icon="indent-decrease" disabled={!canRun(outdentListItem)} onPress={() => run(outdentListItem)} />
-        <BarButton label={t('Notes', 'Indent')} icon="indent-increase" disabled={!canRun(indentListItem)} onPress={() => run(indentListItem)} />
+        {/* Tools that cannot act here are left out, so the strip never reads as frozen. */}
+        {turnable ? (
+          <>
+            <BarButton label={et('TextStyle')} icon="type" onPress={() => setPanel('style')} />
+            <BarButton label={et('BulletList')} icon="notes/bullet-list" active={style?.id === 'bullet'} onPress={() => turnInto(optionById('bullet'))} />
+            <BarButton label={et('Checklist')} icon="notes/todo" active={style?.id === 'checklist'} onPress={() => turnInto(optionById('checklist'))} />
+          </>
+        ) : null}
+        {canOutdent || canIndent ? (
+          <>
+            <BarButton label={t('Notes', 'Outdent')} icon="indent-decrease" disabled={!canOutdent} onPress={() => run(outdentListItem)} />
+            <BarButton label={t('Notes', 'Indent')} icon="indent-increase" disabled={!canIndent} onPress={() => run(indentListItem)} />
+          </>
+        ) : null}
         <BarButton label={t('Common', 'Undo')} icon="common/undo" disabled={!canRun(undo)} onPress={() => runHistory(undo)} />
         <BarButton label={et('Redo')} icon="redo-2" disabled={!canRun(redo)} onPress={() => runHistory(redo)} />
       </>

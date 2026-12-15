@@ -24,3 +24,22 @@ export function useKeyboardInset(): number {
   }, []);
   return inset;
 }
+
+/**
+ * Keeps `--keyboard-inset` on the root element current, so sheets can end above the keyboard.
+ * It writes the style directly, since a state change here would re-render the whole page on every frame of the keyboard animation.
+ */
+export function trackKeyboardInset(): () => void {
+  const viewport = window.visualViewport;
+  const root = document.documentElement;
+  const update = () => root.style.setProperty('--keyboard-inset', `${keyboardInset()}px`);
+  update();
+  if (!viewport) return () => root.style.removeProperty('--keyboard-inset');
+  viewport.addEventListener('resize', update);
+  viewport.addEventListener('scroll', update);
+  return () => {
+    viewport.removeEventListener('resize', update);
+    viewport.removeEventListener('scroll', update);
+    root.style.removeProperty('--keyboard-inset');
+  };
+}

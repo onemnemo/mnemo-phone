@@ -35,7 +35,7 @@ export function RowShell({ id, index, active, tall, disabled, onHover, onPick, l
       onClick={(event) => onPick(index, howOf(event))}
       className={cn(
         "flex cursor-pointer items-center gap-3 rounded-[7px] px-2.5 transition-colors",
-        tall ? "h-[52px]" : "h-9",
+        tall ? "h-[52px]" : "h-9 phone:h-12 phone:text-[16px]",
         active && "bg-frame-active",
         disabled && "opacity-50",
       )}

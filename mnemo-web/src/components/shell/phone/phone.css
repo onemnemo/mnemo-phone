@@ -1,8 +1,12 @@
+/* Sheets portal to the body, outside the shell, so the flash is turned off on the root. */
+:root[data-form-factor="phone"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .phone-shell {
   --phone-inset-top: env(safe-area-inset-top, 0px);
   --phone-inset-bottom: env(safe-area-inset-bottom, 0px);
   --phone-dock-bottom: max(14px, calc(var(--phone-inset-bottom) - 6px));
-  -webkit-tap-highlight-color: transparent;
 }
 
 .phone-shell[data-phone-style="ios"] .phone-section-scroll {
@@ -18,6 +22,11 @@
 }
 
 /* Toasts sit above the dock on the list screens. */
+/* The deck page's Study bar is about 84px above the safe area. */
+.phone-shell:has([data-phone-bottom-bar]) .phone-toasts {
+  bottom: calc(var(--phone-inset-bottom) + 84px);
+}
+
 .phone-shell:has(.phone-dock) .phone-toasts {
   bottom: calc(var(--phone-dock-bottom) + 64px);
 }

@@ -2196,3 +2196,20 @@ html.notes-grabbing * {
 [data-form-factor="phone"] .notes-doc .notes-column-splitter {
   display: none;
 }
+/* Headings step down so the 30px title still leads the page. */
+[data-form-factor="phone"] .notes-doc h1 {
+  font-size: 1.5rem;
+}
+[data-form-factor="phone"] .notes-doc h2 {
+  font-size: 1.25rem;
+}
+[data-form-factor="phone"] .notes-doc h3 {
+  font-size: 1.125rem;
+}
+/* A heading that opens the note keeps the desktop rule of no top margin. */
+[data-form-factor="phone"] .notes-doc h1:not(:first-child) {
+  margin-top: 28px;
+}
+[data-form-factor="phone"] .notes-doc h2:not(:first-child) {
+  margin-top: 26px;
+}

@@ -12,6 +12,8 @@ import { MODES } from "@/components/shell/sidebar/navigation"
 import { ToastHost } from "@/components/shell/ToastHost"
 import { useT } from "@/i18n/useT"
 import { readPhoneStyle } from "@/lib/form-factor"
+import { trackKeyboardInset } from "@/lib/keyboard-inset"
+import { cn } from "@/lib/utils"
 import { useTrail } from "@/nav/trail"
 
 import { PhoneDock } from "./PhoneDock"
@@ -25,6 +27,9 @@ export function PhoneShell() {
   const hash = useHashRoute()
   const resolved = useMemo(() => resolveRoute(hash), [hash])
   const section = sectionOf(resolved.key, resolved.params)
+
+  // Sheets end above the iOS keyboard, which covers the page rather than resizing it.
+  useLayoutEffect(trackKeyboardInset, [])
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -102,6 +107,10 @@ function SectionScreen({ section }: { section: Section }) {
   )
 }
 
+const LARGE_TITLE_ROUTES = new Set(["notes", "flashcard-deck"])
+// About where the page's own title has passed under the bar.
+const LARGE_TITLE_SCROLL = 56
+
 function ItemScreen({ hash, resolved }: { hash: string; resolved: Resolved }) {
   const t = useT()
   const trail = useTrail()
@@ -111,19 +120,55 @@ function ItemScreen({ hash, resolved }: { hash: string; resolved: Resolved }) {
   const setSlot = usePageBarSlots((state) => state.setSlot)
   const actionsRef = useCallback((element: HTMLElement | null) => setSlot("actions", element), [setSlot])
 
+  // Pages with a large title of their own show the bar title only once that one scrolls away, as iOS does.
+  const largeTitle = LARGE_TITLE_ROUTES.has(resolved.key)
+  const [scrolled, setScrolled] = useState(false)
+  const [scrolledOn, setScrolledOn] = useState(hash)
+  if (scrolledOn !== hash) {
+    setScrolledOn(hash)
+    setScrolled(false)
+  }
+  // Pages scroll inside their own containers, and scroll does not bubble, so this listens in capture.
+  const onScrollCapture = (event: UIEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement
+    // Sheets portalled out of the page still reach here through the React tree.
+    if (!event.currentTarget.contains(target)) return
+    // A wide table or code block scrolls sideways inside the page. Only the page's own scroller counts.
+    if (target.clientHeight < event.currentTarget.clientHeight / 2) return
+    const next = target.scrollTop > LARGE_TITLE_SCROLL
+    if (next !== scrolled) setScrolled(next)
+  }
+  const showTitle = !largeTitle || scrolled
+
   return (
     <div className="flex h-full flex-col pt-[var(--phone-inset-top)]">
       {hasOwnChrome(resolved.key) ? null : (
-        <header className="flex h-11 shrink-0 items-center gap-1 px-2">
+        <header
+          className={cn(
+            "flex h-11 shrink-0 items-center gap-1 border-b px-2 transition-colors",
+            showTitle && largeTitle ? "border-line-soft" : "border-transparent",
+          )}
+        >
           <button type="button" aria-label={t("Common", "Back")} onClick={back} className="grid size-11 place-items-center rounded-full text-ink active:bg-frame-hover">
             <AppIcon name="common/chevron-left" size={24} />
           </button>
-          <div className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-ink">{title}</div>
+          <div
+            aria-hidden={!showTitle}
+            className={cn(
+              "min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-ink transition-opacity duration-[var(--duration-fast)]",
+              !showTitle && "opacity-0",
+            )}
+          >
+            {title}
+          </div>
           {/* The page's own actions, such as a note's menu, portal in here as they do into the desktop page bar. */}
           <div ref={actionsRef} className="flex min-w-11 shrink-0 items-center justify-end" />
         </header>
       )}
-      <main className="phone-item min-h-0 flex-1 overflow-y-auto">
+      <main
+        className="phone-item min-h-0 flex-1 overflow-y-auto"
+        onScrollCapture={largeTitle ? onScrollCapture : undefined}
+      >
         <RouteErrorBoundary hash={hash} routeKey={resolved.key} onCatch={forgetRouteMemory}>
           {resolved.element}
         </RouteErrorBoundary>

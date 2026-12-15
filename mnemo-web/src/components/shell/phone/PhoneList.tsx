@@ -128,7 +128,7 @@ export function PhoneList({
                 aria-pressed={selected}
                 onClick={() => choose(folder.id)}
                 className={cn(
-                  "relative shrink-0 whitespace-nowrap pb-[9px] pt-2.5 text-[15px] font-medium leading-[18px] transition-colors",
+                  "relative shrink-0 whitespace-nowrap py-[13px] text-[15px] font-medium leading-[18px] transition-colors",
                   selected ? "text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-sm after:bg-ink" : "text-ink-3",
                 )}
               >
@@ -173,7 +173,7 @@ export function PhoneList({
           ) : null}
           {groupByDate(shown, now).map(({ group, entries: rows }) => (
           <section key={group} aria-labelledby={`phone-group-${group}`}>
-            <h2 id={`phone-group-${group}`} className="px-5 pb-1 pt-4 text-[13px] font-semibold text-ink-3">{t("Phone", GROUP_KEY[group])}</h2>
+            <h2 id={`phone-group-${group}`} className="px-5 pb-1 pt-6 text-[20px] font-bold leading-6 text-ink">{t("Phone", GROUP_KEY[group])}</h2>
             {rows.map((entry) => (
               <PhoneRow key={entry.id} mark={entry.mark} title={entry.title} meta={meta(entry)} badge={entry.badge} onOpen={entry.open} />
             ))}

@@ -4,6 +4,7 @@ import { IconButton } from "@/components/ui/icon-button"
 import { Modal } from "@/components/ui/modal"
 import { SearchField } from "@/components/ui/search-field"
 import { useT } from "@/i18n/useT"
+import { formFactor } from "@/lib/form-factor"
 import { DEFAULT_SETTINGS_PAGE, useSettingsDialog } from "@/settings/dialog-store"
 import { visibleCategories } from "@/settings/schema"
 import { searchCategories, searchSettings } from "@/settings/search"
@@ -15,6 +16,7 @@ import { ModuleHead, SettingsPageShell } from "./kit"
 import { KeyboardPage } from "./pages/KeyboardPage"
 import { ProofingPage } from "./pages/ProofingPage"
 import { StorageDataPage } from "./pages/StorageDataPage"
+import { PhoneSettings } from "./PhoneSettings"
 import { SettingsGroupView } from "./SettingsGroupView"
 import { SettingsNav } from "./SettingsNav"
 import { SettingsSearchResults } from "./SettingsSearchResults"
@@ -78,6 +80,70 @@ export function SettingsDialog() {
 
   const title = selected ? t("Settings", selected.title) : ""
   const Page = selected?.page ? CATEGORY_PAGES[selected.page] : null
+
+  // A phone opens on the list of categories and pushes each one.
+  const asked = useSettingsDialog((s) => s.asked)
+  const [phoneOpen, setPhoneOpen] = useState<string | null>(asked)
+  const [seenAsk, setSeenAsk] = useState(asked)
+  if (asked !== seenAsk) {
+    setSeenAsk(asked)
+    if (asked) setPhoneOpen(asked)
+  }
+  if (formFactor() === "phone") {
+    const openPage = (id: string) => {
+      selectCategory(id)
+      setPhoneOpen(id)
+    }
+    return (
+      <Modal
+        open
+        bare
+        onClose={close}
+        escapeHandledInside={() => {
+          if (escapeHandledInside()) return true
+          // Escape on a pushed page goes back to the list, as the back button does.
+          if (phoneOpen === null) return false
+          setPhoneOpen(null)
+          return true
+        }}
+        title={t("Settings", "Title")}
+        closeButton={false}
+        size="xl"
+      >
+        <PhoneSettings
+          categories={categories}
+          open={phoneOpen}
+          title={title}
+          query={query}
+          onQueryChange={setQuery}
+          onSubmitQuery={() => {
+            if (pageHits[0]) openPage(pageHits[0].id)
+          }}
+          onOpen={openPage}
+          onBack={() => setPhoneOpen(null)}
+          onDone={close}
+        >
+          {phoneOpen === null ? (
+            <SettingsSearchResults
+              query={query}
+              matches={matches}
+              pages={pageHits}
+              onOpenPage={openPage}
+            />
+          ) : (
+            <div className="pt-2">
+              {Page ? (
+                <Page />
+              ) : (
+                selected?.groups.map((group) => <SettingsGroupView key={group.id} group={group} context={context} />)
+              )}
+            </div>
+          )}
+        </PhoneSettings>
+        {!loaded ? <p className="sr-only">{t("Settings", "LoadingSettings")}</p> : null}
+      </Modal>
+    )
+  }
 
   return (
     <Modal

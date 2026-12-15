@@ -5,11 +5,13 @@ import { navigate, navigateTo } from "@/app/router"
 import { canonicalRoute } from "@/app/tabs/route"
 import { tabs } from "@/app/tabs/store"
 import { AppIcon } from "@/components/icon/AppIcon"
+import { PHONE_SHEET_CLASS } from "@/components/ui/dialog-size"
 import { KEYCAP_HAIRLINE } from "@/components/ui/keycap"
 import { useDecksQuery } from "@/flashcards/api"
 import { useT } from "@/i18n/useT"
 import { isMac } from "@/keybinds/chord"
 import { firstChord, useKeybindStore } from "@/keybinds/store"
+import { formFactor } from "@/lib/form-factor"
 import { cn } from "@/lib/utils"
 import { openDeckInPeek, openMapInPeek, openNoteInPeek, usePeekStore } from "@/peek/store"
 import {
@@ -327,8 +329,10 @@ function PaletteBody() {
   const peekable = searching && activeHit !== null && canPeek(activeHit)
   const token =
     view.kind === "commands" ? gs("TokenCommands") : view.kind === "choose" ? t(view.command.label[0], view.command.label[1]).replace(/…$/, "") : scope === "tags" ? t("GlobalSearch", "ScopeTags") : null
+  const phone = formFactor() === "phone"
+  // The full hint does not fit beside Cancel on a phone.
   const placeholder =
-    view.kind === "commands" ? gs("PlaceholderCommands") : view.kind === "choose" ? gs("PlaceholderChoose") : t("Topbar", "SearchPlaceholder")
+    view.kind === "commands" ? gs("PlaceholderCommands") : view.kind === "choose" ? gs("PlaceholderChoose") : t("Topbar", phone ? "SearchLabel" : "SearchPlaceholder")
 
   const searched = view.kind !== "search" || Boolean(trimmed) || Boolean(scope)
   const none =
@@ -373,7 +377,7 @@ function PaletteBody() {
     })
 
   return createPortal(
-    <div className={cn(PALETTE_LAYER_CLASS, "fixed inset-0 flex justify-center px-6 pt-[72px]")}>
+    <div className={cn(PALETTE_LAYER_CLASS, "fixed inset-0 flex justify-center px-6 pt-[72px] phone:p-0")}>
       <div
         className="animate-scrim-in absolute inset-0 bg-scrim"
         onPointerDownCapture={() => (scrimFoundMenu.current = menuOpen.current)}
@@ -393,9 +397,11 @@ function PaletteBody() {
         className={cn(
           "animate-dialog-in relative flex w-[880px] max-w-full flex-col overflow-hidden rounded-xl bg-surface-float text-[14px] text-ink shadow-pop",
           view.kind === "choose" ? "h-max max-h-[calc(100vh-96px)]" : "h-[560px] max-h-[calc(100vh-96px)]",
+          // A phone gets a search screen of its own, as iOS and Android search does.
+          PHONE_SHEET_CLASS,
         )}
       >
-        <div className="flex h-14 shrink-0 items-center gap-3 pl-5 pr-[18px] text-ink-3">
+        <div className="flex h-14 shrink-0 items-center gap-3 pl-5 pr-[18px] text-ink-3 phone:gap-2.5 phone:pl-4 phone:pr-2">
           <AppIcon name="search" size={19} />
 
           {token ? (
@@ -429,7 +435,13 @@ function PaletteBody() {
             className="min-w-0 flex-1 bg-transparent text-[17px] text-ink outline-none placeholder:text-ink-3"
           />
 
-          <kbd className={cn("shrink-0 rounded-md px-1.5 py-1 font-sans text-[11px] text-ink-3", KEYCAP_HAIRLINE)}>Esc</kbd>
+          {phone ? (
+            <button type="button" onClick={close} className="h-11 shrink-0 px-2 text-[17px] text-ink-2 active:text-ink">
+              {t("Common", "Cancel")}
+            </button>
+          ) : (
+            <kbd className={cn("shrink-0 rounded-md px-1.5 py-1 font-sans text-[11px] text-ink-3", KEYCAP_HAIRLINE)}>Esc</kbd>
+          )}
         </div>
 
         {searching && !scope ? (

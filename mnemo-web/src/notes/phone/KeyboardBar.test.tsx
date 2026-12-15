@@ -116,8 +116,8 @@ describe('KeyboardBar', () => {
   it('leaves a block that cannot change type alone', () => {
     const mounted = mount([block('Callout', [span('Careful')], { kind: 'callout', emoji: 'x', tone: 'warn' })]);
     select(mounted, 0, 1);
-    expect(button('BulletList')?.disabled).toBe(true);
-    expect(button('TextStyle')?.disabled).toBe(true);
+    expect(button('BulletList')).toBeNull();
+    expect(button('TextStyle')).toBeNull();
     expect(types(mounted)).toEqual(['callout']);
   });
 

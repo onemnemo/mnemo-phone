@@ -1,17 +1,9 @@
 import { SearchField } from "@/components/ui/search-field"
 import { useT } from "@/i18n/useT"
 
-import type { SettingsCategory, SettingsSection } from "../types"
+import type { SettingsCategory } from "../types"
+import { SECTION_LABELS, SECTION_ORDER } from "./nav-sections"
 import { NavItem } from "./NavItem"
-
-const SECTION_LABELS: Record<SettingsSection, string> = {
-  you: "NavYou",
-  app: "NavApp",
-  modules: "NavModules",
-  advanced: "NavAdvanced",
-}
-
-const SECTION_ORDER: SettingsSection[] = ["you", "app", "modules", "advanced"]
 
 export function SettingsNav({
   categories,

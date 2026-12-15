@@ -17,8 +17,9 @@ export function PhoneHeader({ style, title, compact }: { style: PhoneStyle; titl
   const search = t("Notes", "Search")
   const settings = t("Sidebar", "Settings")
 
+  // The tap area is larger than the mark. The margin keeps the mark against the edge.
   const avatar = (size: number) => (
-    <button type="button" aria-label={settings} onClick={() => openSettings()} className="grid shrink-0 place-items-center rounded-full">
+    <button type="button" aria-label={settings} onClick={() => openSettings()} className="grid size-11 shrink-0 place-items-center rounded-full" style={{ marginRight: -(44 - size) / 2 }}>
       <ProfileMark name={profile.name} colour={profile.colour} pictureUrl={profile.pictureUrl} size={size} />
     </button>
   )
@@ -36,7 +37,7 @@ export function PhoneHeader({ style, title, compact }: { style: PhoneStyle; titl
             >
               {title}
             </div>
-            <button type="button" aria-label={search} onClick={openSearch} className="relative grid h-11 w-[30px] place-items-center text-ink-2">
+            <button type="button" aria-label={search} onClick={openSearch} className="relative -mr-2 grid size-11 place-items-center text-ink-2">
               <AppIcon name="common/search" size={21} />
             </button>
             <span className="relative">{avatar(30)}</span>
